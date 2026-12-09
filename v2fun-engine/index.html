@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>V2FUN Engine v2027 — Cross-Platform Rig · Animation · AI MoCap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">V</div>
+    <div><h1>V2FUN ENGINE <span class="v">v2027</span><span class="hide-m"> · CROSS-PLATFORM HUB</span></h1>
+    <div class="sub">Flutter · Web · PC · Mobile — Rig · Animation · Game 3D · Mixamo · AI Video MoCap</div></div>
+    <div class="sp"></div>
+    <span class="pill"><span class="dot"></span><span class="pill-txt">Render loop</span> <b id="fpsPill">— FPS</b></span>
+    <span class="pill hide-m">WebGPU / WASM · Impeller</span>
+  </div>
+  <nav class="tabs" aria-label="Khu vực engine">
+    <button data-go="viewportWrap" class="on">▦ Dashboard</button>
+    <button data-go="rigPanel">🦴 Rigging &amp; Mixamo Sync</button>
+    <button data-go="universalPanel">🧬 Universal Auto-Rigger · 9 Phase</button>
+    <button data-go="timelinePanel">🎬 3D Animation Studio</button>
+    <button data-go="mocapPanel">✦ AI Motion Capture &amp; Video Gen</button>
+    <button data-go="exportPanel">⇪ Cross-Platform Export</button>
+    <button data-go="assetPanel">🗂 Asset Store</button>
+    <button data-go="importPanel">⇅ Import / Export GLB · FBX</button>
+    <button data-go="rigLabPanel">🧪 Rig &amp; Animation Lab</button>
+    <button data-go="mocapQaPanel">🩺 Kiểm thử &amp; sửa MoCap</button>
+    <button data-go="weaknessPanel">🔬 Phân tích nhược điểm</button>
+    <button data-go="optimizePanel">🗜 Tối ưu dung lượng</button>
+    <button data-go="cmuPanel">🏃 CMU Library</button>
+    <button data-go="flutterPanel">🦋 Flutter 3D</button>
+    <button data-go="hqMocapPanel">🎥 Video MoCap HQ</button>
+    <button data-go="pipelinePanel">🧬 Pipeline GitHub · Mixamo/v2fun</button>
+    <button data-go="testPanel">✓ Kiểm thử Boss1</button>
+    <button data-go="docs">📘 Documentation</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+
+  <!-- ============ LEFT ============ -->
+  <div class="col">
+    <section class="panel" id="projectPanel">
+      <header>▦ Project: Multi-Platform Engine Hub</header>
+      <div class="body">
+        <div class="plats" id="plats" role="group" aria-label="Nền tảng đích">
+          <button class="plat on" data-platform="Flutter"><span class="ic">🦋</span>Flutter</button>
+          <button class="plat" data-platform="WebGL"><span class="ic">🌐</span>WebGL</button>
+          <button class="plat" data-platform="Android"><span class="ic">🤖</span>Android</button>
+          <button class="plat" data-platform="iOS"><span class="ic">🍎</span>iOS</button>
+          <button class="plat" data-platform="Windows"><span class="ic">🪟</span>Windows</button>
+          <button class="plat" data-platform="macOS"><span class="ic">💻</span>macOS</button>
+          <button class="plat" data-platform="Linux"><span class="ic">🐧</span>Linux</button>
+          <button class="plat" data-platform="WebGPU"><span class="ic">⚡</span>WebGPU</button>
+        </div>
+        <div class="statusbox"><b>Active Render Loop: <span id="loopFps">—</span> FPS</b><br>
+          <span class="small">WebGPU &amp; Impeller Native · Cross-Platform Build Target:
+          <span id="buildTarget">Flutter v3.x / Web / PC / Mobile</span></span></div>
+        <h3>Scene hiện tại</h3>
+        <div class="small mono" id="sceneInfo">Hero_Rig · 21 khớp lõi · 6 track · 1 camera<br>Đèn: Key + Rim + Fill · Sàn lưới 12×12 m</div>
+      </div>
+    </section>
+
+    <section class="panel" id="mocapPanel">
+      <header>✦ AI Motion Capture &amp; Video → 3D MoCap <span class="tag">POSE 33</span></header>
+      <div class="body">
+        <h3>Video mocap · webcam · hàng đợi nhiều file</h3>
+        <div class="vidwrap">
+          <video id="vidPreview" controls playsinline muted loop></video>
+          <canvas id="poseOverlay" aria-hidden="true"></canvas>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <label class="btn primary" style="text-align:center;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer">
+            ⬆ Tải video mocap<input id="videoFile" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.avi" multiple hidden></label>
+          <button class="btn" id="btnCam">📷 Webcam</button>
+          <button class="btn" id="btnCamFlip" title="Đổi camera trước / sau">🔄 Trước/Sau</button>
+        </div>
+        <div class="queue" id="videoQueue" aria-label="Hàng đợi video"></div>
+        <p class="small mono" id="videoInfo" style="margin:8px 0 0">Chưa có video. Hỗ trợ MP4, MOV, WebM, M4V và định dạng trình duyệt phát được — dọc, ngang, toàn thân hay nửa thân, góc chính diện / nghiêng / 3/4. Chọn nhiều file cùng lúc để xếp hàng đợi.</p>
+        <div class="abrow" aria-label="Điều khiển video">
+          <button class="btn" id="btnVidPlay">⏯ Phát/Dừng</button>
+          <button class="btn" id="btnFrameBack" title="Lùi 1 khung hình">⏮ 1 frame</button>
+          <button class="btn" id="btnFrameFwd" title="Tiến 1 khung hình">1 frame ⏭</button>
+          <select id="vidRate" aria-label="Tốc độ phát video">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+          </select>
+        </div>
+        <div class="abrow" aria-label="Cắt đoạn A B">
+          <button class="btn" id="btnSetA">Đặt điểm A</button>
+          <button class="btn" id="btnSetB">Đặt điểm B</button>
+          <button class="btn" id="btnClearAB">Xóa A–B</button>
+          <span class="small mono" id="abLabel">A–B: toàn bộ video</span>
+        </div>
+        <div class="thumbs" id="thumbs">
+          <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Crect width='320' height='200' fill='%230a1322'/%3E%3Ccircle cx='160' cy='88' r='26' fill='none' stroke='%2335e0d4' stroke-width='4'/%3E%3Cpath d='M160 114v38M160 128l-30 20M160 128l30 20M160 152l-24 34M160 152l24 34' stroke='%232f9bff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" alt="Khung hình mocap 1"><figcaption>Frame A</figcaption></figure>
+          <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Crect width='320' height='200' fill='%230a1322'/%3E%3Ccircle cx='160' cy='88' r='26' fill='none' stroke='%2335e0d4' stroke-width='4'/%3E%3Cpath d='M160 114v38M160 128l-30 20M160 128l30 20M160 152l-24 34M160 152l24 34' stroke='%232f9bff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" alt="Khung hình mocap 2"><figcaption>Frame B</figcaption></figure>
+          <figure><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Crect width='320' height='200' fill='%230a1322'/%3E%3Ccircle cx='160' cy='88' r='26' fill='none' stroke='%2335e0d4' stroke-width='4'/%3E%3Cpath d='M160 114v38M160 128l-30 20M160 128l30 20M160 152l-24 34M160 152l24 34' stroke='%232f9bff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" alt="Khung hình mocap 3"><figcaption>Frame C</figcaption></figure>
+        </div>
+
+        <h3>Engine trích pose (chạy trên máy bạn)</h3>
+        <p class="small" style="margin:0">MediaPipe Pose 33 điểm khớp, hoặc Holistic thêm tay 21×2 + mặt. Model tải qua mạng lần đầu; nếu mạng/model lỗi, trang tự chuyển sang phân tích silhouette dự phòng và báo rõ. Engine theo 1 người chính trong khung hình.</p>
+        <div class="pipe"><span>🎞 Video</span><i>→</i><span>🦴 Pose 33</span><i>→</i><span>📐 Góc khớp</span><i>→</i><span>🧹 Làm sạch</span><i>→</i><span>🧍 Retarget Boss1</span><i>→</i><span>⬇ GLB/FBX/BVH</span></div>
+        <div class="setgrid">
+          <label>Engine
+            <select id="mocapEngine">
+              <option value="auto" selected>Tự động (Pose → dự phòng)</option>
+              <option value="pose">MediaPipe Pose 33 (nhẹ)</option>
+              <option value="holistic">Holistic: pose + tay + mặt (nặng)</option>
+              <option value="silhouette">Silhouette dự phòng (không cần mạng)</option>
+            </select></label>
+          <label>FPS trích xuất
+            <select id="mocapFps">
+              <option value="12">12 fps · nhanh</option>
+              <option value="24" selected>24 fps · như video mẫu</option>
+              <option value="30">30 fps · chuẩn game</option>
+              <option value="60">60 fps · mượt nhất</option>
+            </select></label>
+          <label>Chất lượng model
+            <select id="mocapQuality">
+              <option value="0">Nhẹ · điện thoại yếu</option>
+              <option value="1" selected>Chuẩn · cân bằng</option>
+              <option value="2">Cao · chính xác hơn, chậm hơn</option>
+            </select></label>
+          <label>Góc quay video
+            <select id="mocapView">
+              <option value="auto" selected>Tự nhận diện</option>
+              <option value="front">Chính diện</option>
+              <option value="side">Góc nghiêng (như video mẫu)</option>
+              <option value="three">Góc 3/4</option>
+            </select></label>
+          <label>Phạm vi cơ thể
+            <select id="mocapBody">
+              <option value="full" selected>Toàn thân</option>
+              <option value="upper">Nửa thân trên (khóa chân)</option>
+              <option value="lower">Thân dưới / chân (giảm tay)</option>
+            </select></label>
+          <label>Root motion
+            <select id="mocapRoot">
+              <option value="inplace" selected>Tại chỗ (in-place, cho game)</option>
+              <option value="travel">Giữ di chuyển ngang của hông</option>
+            </select></label>
+        </div>
+        <div class="ctl"><label for="mocapSmooth">Làm mượt</label><input id="mocapSmooth" type="range" min="0" max="1" step="0.05" value="0.55"><output>55%</output></div>
+        <div class="ctl"><label for="mocapGain">Cường độ</label><input id="mocapGain" type="range" min="0.5" max="1.6" step="0.05" value="1"><output>1.00×</output></div>
+        <div class="ctl"><label for="mocapHip">Bù cao hông</label><input id="mocapHip" type="range" min="-0.2" max="0.3" step="0.01" value="0"><output>0 cm</output></div>
+        <div class="tglrow" aria-label="Tùy chọn dọn motion">
+          <button class="btn" id="tglDespike" aria-pressed="true">Khử giật (despike)</button>
+          <button class="btn" id="tglFloor" aria-pressed="true">Khóa sàn</button>
+          <button class="btn" id="tglFootLock" aria-pressed="true">Foot-lock</button>
+          <button class="btn" id="tglMirrorVid" aria-pressed="false">Lật gương</button>
+          <button class="btn" id="tglLoopBlend" aria-pressed="false">Nối vòng lặp</button>
+          <button class="btn" id="tglOverlay" aria-pressed="true">Vẽ skeleton lên video</button>
+        </div>
+        <div class="btnrow" style="margin-top:10px">
+          <button class="btn" id="btnFrames">Trích 3 khung hình</button>
+          <button class="btn primary" id="btnAnalyze">▶ Trích motion từ video</button>
+          <button class="btn" id="btnAnalyzeAll">Trích tất cả hàng đợi</button>
+          <button class="btn warn" id="btnAnalyzeCancel" disabled>■ Hủy</button>
+        </div>
+        <div class="btnrow" style="margin-top:7px">
+          <button class="btn" id="btnLiveMocap" aria-pressed="false">● MoCap webcam trực tiếp</button>
+          <button class="btn" id="btnMocapDemo">Mẫu võ thuật góc nghiêng</button>
+        </div>
+        <div class="prog" aria-hidden="true"><i id="mocapProg"></i></div>
+        <p class="small" id="mocapStatus" role="status" style="margin:7px 0 0">Sẵn sàng. Video mẫu của bạn: võ thuật góc nghiêng, đá cao + nhảy — chọn Góc nghiêng, 24 fps rồi bấm Trích motion.</p>
+        <div class="stat2">
+          <div class="stat"><div class="n" id="statAction">—</div><div class="l">Động tác phân loại</div></div>
+          <div class="stat"><div class="n" id="statConf">—</div><div class="l">Độ tin cậy landmark</div></div>
+          <div class="stat"><div class="n" id="statMotion">0%</div><div class="l">Cường độ chuyển động</div></div>
+          <div class="stat"><div class="n" id="statFrames">0</div><div class="l">Khung hình đã trích</div></div>
+          <div class="stat"><div class="n" id="statKick">—</div><div class="l">Đá cao nhất (góc đùi)</div></div>
+          <div class="stat"><div class="n" id="statJump">—</div><div class="l">Nhảy cao nhất / lơ lửng</div></div>
+          <div class="stat"><div class="n" id="statLean">0°</div><div class="l">Nghiêng thân lớn nhất</div></div>
+          <div class="stat"><div class="n" id="statHeight">—</div><div class="l">Chiều cao người / khung hình</div></div>
+        </div>
+        <h3>Báo cáo motion đã bake</h3>
+        <div class="modelinfo" id="mocapReport">Chưa có motion nào được bake. Sau khi trích, báo cáo sự kiện (đá / đấm / nhảy / tiếp đất), nhịp và chất lượng tracking sẽ hiện ở đây, đồng thời clip AI MoCap phát ngay trên nhân vật.</div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnPlayMocap">▶ Phát clip MoCap</button>
+          <button class="btn" id="btnMocapBvh">⬇ BVH mocap</button>
+          <button class="btn" id="btnMocapJson">⬇ JSON góc khớp</button>
+          <button class="btn" id="btnMocapCsv">⬇ CSV góc khớp</button>
+          <button class="btn" id="btnMocapClear">Xóa motion</button>
+        </div>
+        <p class="small">Xuất GLB/FBX kèm mesh + skin Boss1 ở panel Import / Export — chọn clip AI MoCap trước khi xuất để bake đúng motion này.</p>
+
+        <h3>Tầng trình duyệt · ONNX / TFJS (offline, trên máy)</h3>
+        <p class="small" style="margin:0">Chạy ngay trên điện thoại/máy của bạn, không tốn phí
+        inference và video không rời máy. MediaPipe Pose 33 điểm là đường nhẹ mặc định;
+        Holistic thêm tay 21×2 + mặt khi bạn bật. ONNX Runtime Web thử WebGPU trước,
+        rồi fallback WASM/WebGL; TensorFlow.js thử backend WebGPU → WebGL → WASM.</p>
+        <div class="pipe"><span>🎞 Video / mẫu 144f</span><i>→</i><span>Pose 33 / Holistic</span><i>→</i>
+          <span>ONNX / TFJS local</span><i>→</i><span>One Euro + despike</span><i>→</i>
+          <span>Phân loại + kiểm chân chạm đất</span></div>
+        <div class="setgrid">
+          <label>Runtime local
+            <select id="localRuntime">
+              <option value="pose" selected>MediaPipe Pose 33 · nhẹ, hợp điện thoại</option>
+              <option value="holistic">MediaPipe Holistic · tay + mặt, nặng hơn</option>
+              <option value="onnx">ONNX Runtime Web · WebGPU → WASM/WebGL</option>
+              <option value="tfjs">TensorFlow.js · WebGPU → WebGL → WASM</option>
+            </select></label>
+          <label>Backend ưu tiên
+            <select id="localBackend">
+              <option value="auto" selected>Tự động · WebGPU trước</option>
+              <option value="webgpu">WebGPU</option>
+              <option value="wasm">WASM · CPU</option>
+              <option value="webgl">WebGL</option>
+            </select></label>
+        </div>
+        <label class="small" for="localModelUrl" style="display:block;margin-top:8px">URL model .onnx hoặc TFJS model.json (để trống nếu chọn file)</label>
+        <input class="searchbox" id="localModelUrl" type="url" inputmode="url"
+          placeholder="https://…/model.onnx hoặc https://…/model.json" autocomplete="off">
+        <div class="btnrow" style="margin-top:8px">
+          <label class="btn filebtn">⬆ Chọn model .onnx/.tfjs
+            <input id="localModelFile" type="file"
+              accept=".onnx,.tfjs,.json,application/json" hidden></label>
+          <button class="btn" id="btnLocalLoadModel">⬇ Tải / nạp model</button>
+          <button class="btn" id="btnLocalCache">Cache offline · Service Worker</button>
+        </div>
+        <div class="btnrow" style="margin-top:7px">
+          <button class="btn primary" id="btnLocalRun">▶ Chạy offline + đo thật</button>
+          <button class="btn" id="btnLocalSample">Test mẫu võ thuật 6s / 144f</button>
+        </div>
+        <p class="small mono" id="localStatus" role="status" style="margin:8px 0 0">
+          Chưa nạp model ONNX/TFJS riêng. Bấm Chạy offline để đo phân loại, làm mượt và
+          chân chạm đất trên motion hiện có; nếu chưa trích video thật, trang dùng mẫu
+          mô phỏng 144 frame và ghi rõ là mẫu mô phỏng.</p>
+        <div class="stat2">
+          <div class="stat"><div class="n" id="localAction">—</div><div class="l">Phân loại động tác</div></div>
+          <div class="stat"><div class="n" id="localFps">—</div><div class="l">Throughput local</div></div>
+          <div class="stat"><div class="n" id="localLatency">—</div><div class="l">Latency / frame</div></div>
+          <div class="stat"><div class="n" id="localRam">—</div><div class="l">RAM JS heap (nếu trình duyệt báo)</div></div>
+        </div>
+        <div class="modelinfo" id="localReport" style="margin-top:8px">Chưa chạy test local.
+Kết quả sẽ gồm: nguồn motion, backend thật, FPS/latency/RAM, jitter trước/sau One Euro + despike,
+gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại đi/chạy/đá/đấm/nhảy/ngồi.</div>
+        <table class="qatable" aria-label="So sánh chạy local và HQ ngoài máy">
+          <thead><tr><th>Tiêu chí</th><th>Local trong trình duyệt</th><th>HQ ngoài máy</th></tr></thead>
+          <tbody>
+            <tr><td>Dữ liệu</td><td>Video ở trên máy, chạy offline sau khi model đã cache</td><td>Phải gửi video/manifest ra máy GPU ngoài</td></tr>
+            <tr><td>Model hợp điện thoại</td><td>Pose 33, Holistic khi máy đủ mạnh, ONNX/TFJS nhỏ</td><td>GVHMR/WiLoR/SMPL-X nặng, không chạy trực tiếp trên điện thoại</td></tr>
+            <tr><td>Chi phí / độ trễ</td><td>Không phí inference, phản hồi tức thì</td><td>Phụ thuộc máy GPU ngoài và thời gian chờ</td></tr>
+            <tr><td>Chất lượng</td><td>Tốt cho preview, phân loại, kiểm chân chạm đất</td><td>Tốt hơn cho tay/ngón và quỹ đạo 3D toàn clip</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Model nặng kiểu GVHMR/WiLoR không chạy được trong trình duyệt điện thoại;
+        panel này chỉ nạp model ONNX/TFJS đủ nhẹ mà bạn chọn. File model từ URL cần máy chủ
+        cho phép CORS; file chọn từ máy thì không cần mạng.</p>
+
+        <h3>Tạo video từ animation</h3>
+        <p class="small" style="margin:0 0 8px">Quay viewport (nhân vật + skeleton) thành video WebM để chia sẻ hoặc làm tư liệu mocap.</p>
+        <div class="abrow">
+          <select id="recordDur" aria-label="Thời lượng quay">
+            <option value="4">4 giây</option><option value="6" selected>6 giây</option><option value="10">10 giây</option>
+          </select>
+          <button class="btn warn" id="btnRecord">● Quay video viewport (WebM)</button>
+        </div>
+        <p class="small" id="recordStatus" role="status"></p>
+      </div>
+    </section>
+
+    <section class="panel" id="hqMocapPanel">
+      <header>🎥 Video MoCap HQ · GVHMR + WiLoR <span class="tag">GPU PASS</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Pipeline học từ mixamo-llm-mocap, prompt2rig,
+        AnyMove và Motion2MixamoRig: giữ hướng đoạn xương, dựng lại vị trí theo độ dài
+        xương đích, khóa chân/sàn và giữ quỹ đạo đúng camera.</p>
+        <div class="pipe"><span>🎞 Video</span><i>→</i><span>MediaPipe live</span><i>→</i>
+          <span>GVHMR · SMPL-X</span><i>→</i><span>WiLoR tay 15×2</span><i>→</i>
+          <span>Retarget Mixamo</span><i>→</i><span>⬇ GLB</span></div>
+        <div class="notice"><b>Phân biệt rõ:</b> bản web này chạy MediaPipe làm live pass
+        trong trình duyệt. GVHMR + WiLoR là HQ pass cần GPU/máy chủ ngoài — trang tạo
+        manifest công việc và nạp kết quả HQ JSON trả về, không giả lập là đã chạy
+        GVHMR trong trình duyệt.</div>
+        <div class="setgrid" style="margin-top:9px">
+          <label>HQ engine
+            <select id="hqEngine">
+              <option value="gvhmr-wilor" selected>GVHMR → SMPL-X + WiLoR tay</option>
+              <option value="anymove">AnyMove · DINOv2 joint reader</option>
+              <option value="motion2mixamo">Motion2MixamoRig · video → Mixamo</option>
+            </select></label>
+          <label>Bố cục camera
+            <select id="hqCameraLayout">
+              <option value="single" selected>1 camera · video hiện tại</option>
+              <option value="dual">2 camera trong 1 khung · trước + nghiêng</option>
+            </select></label>
+          <label>Chi tiết bàn tay
+            <select id="hqHands">
+              <option value="wilor15" selected>WiLoR · 15 khớp / bàn tay</option>
+              <option value="holistic21">Holistic live · 21 điểm / bàn tay</option>
+              <option value="curl">Chỉ độ nắm tay</option>
+            </select></label>
+          <label>Quỹ đạo root
+            <select id="hqTrajectory">
+              <option value="camera-true" selected>Camera-true trajectory</option>
+              <option value="inplace">In-place cho game</option>
+              <option value="ground-path">Ground path theo tỉ lệ chân</option>
+            </select></label>
+          <label>Zoom review
+            <select id="hqZoom">
+              <option value="full" selected>Toàn thân</option>
+              <option value="hand">Zoom cổ tay / bàn tay</option>
+              <option value="foot">Zoom cổ chân / tiếp đất</option>
+            </select></label>
+          <label>Đích retarget
+            <select id="hqTarget">
+              <option value="mixamo21" selected>Mixamo 21 khớp lõi</option>
+              <option value="cmu31">CMU 31 khớp</option>
+              <option value="smplx">SMPL-X joint rotations</option>
+            </select></label>
+        </div>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn primary" id="btnHqReview">▦ Đồng bộ review 2×2</button>
+          <button class="btn" id="btnHqManifest">⬇ Manifest HQ JSON</button>
+          <label class="btn filebtn">⬆ Nạp kết quả HQ JSON
+            <input id="hqResultFile" type="file" accept=".json,application/json" hidden></label>
+          <button class="btn" id="btnHqClean">🛠 Foot-lock + floor</button>
+        </div>
+        <div class="reviewgrid" aria-label="Review mocap hai nhân hai">
+          <figure><video id="hqVideo" controls playsinline muted loop></video>
+            <figcaption>1 · Video gốc</figcaption></figure>
+          <figure><canvas id="hqOverlayCanvas" width="640" height="480"
+            aria-label="Overlay skeleton"></canvas>
+            <figcaption>2 · Overlay skeleton</figcaption></figure>
+          <figure><canvas id="hqBeforeCanvas" width="640" height="480"
+            aria-label="Skeleton trước khi sửa"></canvas>
+            <figcaption>3 · Trước sửa</figcaption></figure>
+          <figure><canvas id="hqAfterCanvas" width="640" height="480"
+            aria-label="Nhân vật sau retarget"></canvas>
+            <figcaption>4 · Sau retarget</figcaption></figure>
+        </div>
+        <div class="modelinfo" id="hqReport" style="margin-top:8px">Chưa đồng bộ review.
+        Tải video ở panel AI MoCap, trích MediaPipe live hoặc nạp mẫu võ thuật, rồi bấm
+        Đồng bộ review 2×2. Manifest HQ dùng để gửi sang máy GPU chạy GVHMR/WiLoR.</div>
+      </div>
+    </section>
+
+    <section class="panel" id="pipelinePanel">
+      <header>🧬 Pipeline MoCap GitHub · tương thích Mixamo + v2fun
+        <span class="tag" id="pipeSummary">3 ĐƯỜNG CHẠY</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Ba đường chạy rõ ràng học từ các repo GitHub
+        squall01337/mixamo-llm-mocap, blendi-remade/prompt2rig, patch-gg/anymove và
+        Motion2MixamoRig. Đường nào chạy trong trình duyệt, đường nào cần GPU ngoài
+        đều ghi rõ — không giả lập GVHMR/WiLoR/DINOv2 trong trang.</p>
+
+        <h3>Đường 1 · Live trong trình duyệt (preview tức thì)</h3>
+        <div class="pipe"><span>🎞 Video/webcam</span><i>→</i><span>MediaPipe Pose 33</span><i>→</i>
+          <span>Holistic tay+mặt</span><i>→</i><span>Retarget giữ hướng đoạn xương</span><i>→</i>
+          <span>Dựng vị trí theo độ dài xương đích</span></div>
+        <p class="small">Chạy ngay trên điện thoại: Pose 33 điểm hoặc Holistic thêm tay 21×2 + mặt.
+        Retarget direction-preserving như prompt2rig: giữ hướng từng đoạn xương, dựng lại vị trí
+        khớp theo độ dài xương của rig đích (Boss1/Mixamo), giữ stance chân tự nhiên ~7° (không dạng thừa, không dính liền),
+        khóa sàn/foot-lock rồi bake GLB/FBX/BVH.</p>
+        <div class="btnrow">
+          <button class="btn primary" data-pipe-go="mocapPanel">▶ Mở Live MoCap</button>
+          <button class="btn" data-pipe-go="mocapQaPanel">So sánh video ↔ nhân vật</button>
+        </div>
+
+        <h3>Đường 2 · HQ ngoài trình duyệt (GVHMR + WiLoR, cần GPU)</h3>
+        <div class="pipe"><span>estimate_pose_gvhmr --smplx-only</span><i>→</i>
+          <span>GVHMR · SMPL-X rotations</span><i>→</i><span>WiLoR tay MANO 15×2</span><i>→</i>
+          <span>retarget_smplx</span><i>→</i><span>floor/foot-lock · camera-true trajectory</span><i>→</i>
+          <span>Review 2×2</span></div>
+        <p class="small">Theo đúng mixamo-llm-mocap: <span class="mono">estimate_pose_gvhmr --smplx-only
+        → retarget_smplx → floor/foot-lock/camera-true trajectory → render review 2×2</span>.
+        GVHMR nhìn cả clip, gravity-aware root nên ít jitter, không giãn chi, không xoắn cẳng tay;
+        WiLoR chạy song song cho lòng bàn tay + 15 khớp ngón/bàn tay (MANO) như prompt2rig
+        (MediaPipe live → GVHMR HQ cross-fade → WiLoR → xuất GLB cho Blender/Unity).
+        <b>HQ cần GPU/máy chủ ngoài:</b> trang xuất manifest JSON, bạn chạy trên máy GPU rồi nạp
+        kết quả JSON về — trang không chạy GVHMR/WiLoR trong trình duyệt.</p>
+        <div class="btnrow">
+          <button class="btn primary" id="btnPipeManifest">⬇ Manifest HQ JSON</button>
+          <button class="btn" data-pipe-go="hqMocapPanel">Nạp kết quả HQ + review 2×2</button>
+        </div>
+
+        <h3>Đường 3 · Two-view kiểu AnyMove + Motion2MixamoRig</h3>
+        <div class="pipe"><span>2 camera trước + nghiêng / 1 khung</span><i>→</i>
+          <span>DINOv2 joint reader</span><i>→</i><span>Fit rig từng frame</span><i>→</i>
+          <span>⬇ GLB 24fps</span></div>
+        <p class="small">patch-gg/anymove: quay 2 góc (trước + nghiêng) trong cùng một khung hình,
+        DINOv2 đọc khớp, fit rig từng frame, xuất GLB 24fps — hợp cả nhân vật có váy/xương phụ.
+        Motion2MixamoRig: video 1 người thường, không cần suit/marker, pose từng frame chuyển
+        thẳng lên rig Mixamo. Cả hai đều là pass ngoài trình duyệt (GPU); trong trang dùng
+        preset xuất 24fps bên dưới để đóng gói kết quả tương thích Mixamo/v2fun.</p>
+        <div class="btnrow">
+          <button class="btn" data-pipe-go="hqMocapPanel">Chọn bố cục 2 camera</button>
+          <button class="btn" id="btnPipeGlb24">⬇ GLB 24fps (preset v2fun)</button>
+        </div>
+
+        <h3>Preset xuất tương thích Mixamo</h3>
+        <p class="small" style="margin:0">Tên xương <span class="mono">mixamorig:*</span>, đủ 21 khớp lõi,
+        bind T-pose (tay ngang vai, chân stance tự nhiên ~7°, không dạng thừa/không dính) trong GLB, FBX binary 7400, Y-up (cm),
+        bake 24fps, FK, chọn root motion hoặc in-place. Bảng kiểm bên dưới đo thật trên file
+        xuất ra rồi import lại đối chiếu.</p>
+        <div class="setgrid" style="margin-top:8px">
+          <label>Root motion
+            <select id="presetRoot">
+              <option value="inplace" selected>In-place (tại chỗ, cho game)</option>
+              <option value="root">Root motion (giữ di chuyển hông)</option>
+            </select></label>
+          <label>Clip bake 24fps
+            <select id="presetClip">
+              <option value="current" selected>Clip đang phát</option>
+              <option value="mocap">AI MoCap</option>
+              <option value="walk">Walk</option>
+              <option value="run">Run</option>
+              <option value="combat">Combat Combo</option>
+              <option value="tpose">T-Pose</option>
+            </select></label>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnPresetMixamoGlb">⬇ Mixamo .GLB</button>
+          <button class="btn primary" id="btnPresetMixamoFbx">⬇ Mixamo .FBX</button>
+          <button class="btn" id="btnCheckMixamo">✓ Kiểm lại sau khi xuất</button>
+        </div>
+        <div class="testlist" id="mixamoCheckList" aria-live="polite"></div>
+
+        <h3>Preset xuất tương thích v2fun</h3>
+        <p class="small" style="margin:0">Tên xương kiểu Mixamo không dùng <span class="mono">Bone_000</span>,
+        có Neck riêng, <span class="mono">skin.skeleton = Hips</span>, scene roots
+        <span class="mono">[Hips, Mesh]</span>, không node SmartRigArmature, tư thế nghỉ chân stance tự nhiên
+        ~7°/mũi chân gần về trước/cổ tay + ngón tay đã căn thẳng ở bind pose, nhận BVH ngoài
+        (nạp BVH ở panel CMU Library). Bảng kiểm đo thật + import lại đối chiếu bên dưới.</p>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnPresetV2funGlb">⬇ v2fun .GLB</button>
+          <button class="btn primary" id="btnPresetV2funBvh">⬇ v2fun .BVH</button>
+          <button class="btn" id="btnCheckV2fun">✓ Kiểm lại sau khi xuất</button>
+        </div>
+        <div class="testlist" id="v2funCheckList" aria-live="polite"></div>
+        <p class="small mono" id="pipeStatus" role="status">Đang chờ model để đo tương thích preset…</p>
+      </div>
+    </section>
+
+    <section class="panel" id="rigPanel">
+      <header>🦴 Mixamo Auto-Rigger &amp; Retargeting</header>
+      <div class="body">
+        <h3>Bone-Mapping · cường độ clip</h3>
+        <div class="ctl"><label for="mapRun">Run</label><input id="mapRun" class="mapRange" data-map="run" type="range" min="0" max="2" step="0.1" value="1.5"><output>1.5</output></div>
+        <div class="ctl"><label for="mapJump">Jump</label><input id="mapJump" class="mapRange" data-map="jump" type="range" min="0" max="2" step="0.1" value="1.5"><output>1.5</output></div>
+        <div class="ctl"><label for="mapCombat">Combat</label><input id="mapCombat" class="mapRange" data-map="combat" type="range" min="0" max="2" step="0.1" value="1"><output>1.0</output></div>
+        <div class="ctl"><label for="mapDance">Dance</label><input id="mapDance" class="mapRange" data-map="dance" type="range" min="0" max="2" step="0.1" value="1"><output>1.0</output></div>
+        <div class="ctl"><label for="mapWalk">Walk</label><input id="mapWalk" class="mapRange" data-map="walk" type="range" min="0" max="2" step="0.1" value="1"><output>1.0</output></div>
+
+        <h3>Chỉnh từng xương (FK)</h3>
+        <label class="small" for="boneSelect">Khớp đang chọn</label>
+        <select id="boneSelect">
+          <option value="armR">Cánh tay phải (RightArm)</option>
+          <option value="armL">Cánh tay trái (LeftArm)</option>
+          <option value="legR">Chân phải (RightUpLeg)</option>
+          <option value="legL">Chân trái (LeftUpLeg)</option>
+          <option value="spine">Cột sống (Spine)</option>
+          <option value="head">Đầu (Head)</option>
+        </select>
+        <div class="ctl"><label for="boneRot">Góc lệch</label><input id="boneRot" type="range" min="-90" max="90" step="1" value="0"><output>0°</output></div>
+        <div class="btnrow">
+          <button class="btn" id="btnMirror">⇋ Lật gương</button>
+          <button class="btn" id="btnResetPose">↺ Reset pose</button>
+          <button class="btn primary" id="btnAutoRig">✦ Auto-Rig</button>
+        </div>
+
+        <h3>Rigging Templates</h3>
+        <div class="btnrow" id="templates">
+          <button class="btn on" data-template="hero">🧍 Hero</button>
+          <button class="btn" data-template="chibi">🧒 Chibi</button>
+          <button class="btn" data-template="mech">🤖 Mech</button>
+          <button class="btn" data-template="athlete">🏃 Athlete</button>
+        </div>
+        <p class="small" id="rigInfo">Chuẩn xương: Mixamo 21 khớp lõi (Hips → Head, 2 tay, 2 chân). T-pose / A-pose đều retarget được.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="mocapQaPanel">
+      <header>🩺 Kiểm thử MoCap · phân tích &amp; sửa nhược điểm <span class="tag">QA</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Đo thật trên clip AI MoCap đang gắn: giật/spike, trượt chân (foot-skate),
+        xuyên sàn, lệch vòng lặp, vượt giới hạn khớp, tay xuyên thân, trôi root và độ tin cậy tracking.
+        Chưa có clip thì bấm mẫu võ thuật ở panel AI MoCap, hoặc chạy tự kiểm thử tổng hợp bên dưới.</p>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn primary" id="btnQaAnalyze">🔍 Phân tích clip MoCap</button>
+          <button class="btn" id="btnQaSelfTest">🧪 Tự kiểm thử pipeline</button>
+        </div>
+        <div class="setgrid" style="margin-top:9px">
+          <label>Mức sửa tự động
+            <select id="qaFixLevel">
+              <option value="light">Nhẹ · giữ nguyên nhịp gốc</option>
+              <option value="balanced" selected>Cân bằng · One Euro + foot-lock</option>
+              <option value="strong">Mạnh · mượt tối đa cho game</option>
+            </select></label>
+          <label>Nối vòng lặp khi sửa
+            <select id="qaLoopFix">
+              <option value="auto" selected>Tự động (chỉ khi lệch vòng lớn)</option>
+              <option value="always">Luôn nối vòng</option>
+              <option value="never">Không nối</option>
+            </select></label>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnQaFix">🛠 Tự sửa nhược điểm</button>
+          <button class="btn" id="btnQaUndo" disabled>↩ Hoàn tác bản sửa</button>
+          <button class="btn" id="btnQaReport">⬇ Báo cáo QA JSON</button>
+        </div>
+        <h3>So sánh cạnh nhau: video gốc ↔ nhân vật</h3>
+        <p class="small" style="margin:0">Video gốc bên trái, nhân vật retarget bên phải, chạy đồng bộ từng frame.
+        Camera tự xoay theo góc quay video (nghiêng = nhìn nghiêng đúng hướng mặt, chính diện = đối diện)
+        để đối chiếu tay/chân trực tiếp. Chưa tải video thì bấm Mẫu võ thuật ở panel AI MoCap trước.</p>
+        <div class="cmpgrid">
+          <figure><video id="cmpVideo" controls playsinline muted loop></video>
+            <figcaption>🎞 Video gốc</figcaption></figure>
+          <figure><canvas id="cmpCanvas" width="720" height="540" aria-label="Nhân vật retarget so sánh"></canvas>
+            <figcaption>🧍 Nhân vật (retarget)</figcaption></figure>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnCmpPlay">▶ Phát so sánh</button>
+          <button class="btn" id="btnCmpSync">⟳ Đồng bộ + đúng góc quay</button>
+          <button class="btn" id="btnCmpBack">⏮ 1 frame</button>
+          <button class="btn" id="btnCmpFwd">1 frame ⏭</button>
+        </div>
+        <input id="cmpScrub" type="range" min="0" max="143" step="1" value="0"
+          aria-label="Tua frame so sánh" style="margin-top:2px">
+        <p class="small mono" id="cmpInfo" role="status">Chưa đồng bộ. Bấm Đồng bộ hoặc Phát so sánh — clip mẫu võ thuật góc nghiêng là 144 frame @24fps (6 giây).</p>
+        <h3>Bảng góc tay/chân từng frame (độ)</h3>
+        <p class="small mono" id="angleSummary" style="margin:0">Chưa có clip. Góc khuỷu/gối: 0° = duỗi thẳng. Cổ tay: + gập về trước, − ngửa ra sau. Cổ chân: 0° = bàn chân phẳng, + duỗi mũi chân, − gập mu chân. Chạm một hàng để nhảy tới frame đó ở cả video và nhân vật.</p>
+        <div class="angwrap"><table class="qatable angtable" id="angleTable"
+          aria-label="Bảng góc khuỷu tay cổ tay đầu gối cổ chân từng frame"></table></div>
+        <div id="qaTableWrap"></div>
+        <h3>Kết luận &amp; khuyến nghị quay lại</h3>
+        <div class="modelinfo" id="qaReport">Chưa phân tích. Quy trình: trích video (hoặc nạp mẫu) → Phân tích → Tự sửa → so sánh trước/sau → xuất GLB/FBX/BVH.</div>
+        <div class="testlist" id="qaTestList" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="rigLabPanel">
+      <header>🧪 Rig &amp; Animation Lab v2027 <span class="tag">IK · BLEND · LAYER</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Lớp công nghệ rig/animation hiện đại chạy trực tiếp trên clip đang phát
+        và bake thẳng vào GLB/FBX/BVH khi export: IK 2 xương, blend tree, additive layer,
+        secondary motion quán tính, giới hạn khớp và corrective chống xuyên thân.</p>
+
+        <h3>FK / IK 2 xương (tay) + IK chân bám sàn</h3>
+        <div class="setgrid">
+          <label>Đích IK hai tay
+            <select id="labIkTarget">
+              <option value="off" selected>Tắt · FK thuần theo clip</option>
+              <option value="guard">Thủ thế trước ngực</option>
+              <option value="punch">Đấm thẳng phía trước</option>
+              <option value="raise">Giơ cao qua đầu</option>
+              <option value="hip">Chống hông</option>
+              <option value="spread">Dang ngang T-pose</option>
+            </select></label>
+          <label>IK chân / foot plant
+            <select id="labFootIk">
+              <option value="off" selected>Tắt</option>
+              <option value="plant">Bám sàn khi chạm đất</option>
+              <option value="always">Luôn khóa cao độ cổ chân</option>
+            </select></label>
+        </div>
+        <div class="ctl"><label for="labIkBlend">Blend FK→IK</label><input id="labIkBlend" type="range" min="0" max="1" step="0.05" value="0.75"><output>75%</output></div>
+        <div class="ctl"><label for="labPole">Pole / khuỷu ra</label><input id="labPole" type="range" min="-1" max="1" step="0.05" value="0.35"><output>0.35</output></div>
+
+        <h3>Blend tree &amp; additive layer</h3>
+        <div class="setgrid">
+          <label>Chế độ blend
+            <select id="labBlendMode">
+              <option value="off" selected>Tắt · 1 clip</option>
+              <option value="two">Blend 2 clip (crossfade)</option>
+              <option value="tree">Blend tree Idle→Walk→Run</option>
+            </select></label>
+          <label>Clip B (khi blend 2 clip)
+            <select id="labClipB">
+              <option value="idle">Idle</option>
+              <option value="walk">Walk</option>
+              <option value="run" selected>Run</option>
+              <option value="combat">Combat Combo</option>
+              <option value="dance">Dance</option>
+              <option value="kick">High Kick</option>
+              <option value="sneak">Sneak</option>
+              <option value="victory">Victory</option>
+            </select></label>
+          <label>Additive layer (chồng thêm)
+            <select id="labLayer">
+              <option value="off" selected>Tắt</option>
+              <option value="idle">Hơi thở Idle</option>
+              <option value="combat">Tay Combat</option>
+              <option value="dance">Nhún Dance</option>
+              <option value="hit">Giật Hit React</option>
+            </select></label>
+          <label>Root motion
+            <select id="labRootMode">
+              <option value="inplace" selected>Tại chỗ (in-place)</option>
+              <option value="travel">Di chuyển thật (travel)</option>
+              <option value="lock">Khóa XZ tuyệt đối</option>
+            </select></label>
+        </div>
+        <div class="ctl"><label for="labBlendW">Trọng số blend</label><input id="labBlendW" type="range" min="0" max="1" step="0.05" value="0.5"><output>50%</output></div>
+        <div class="ctl"><label for="labLayerW">Trọng số layer</label><input id="labLayerW" type="range" min="0" max="1" step="0.05" value="0.45"><output>45%</output></div>
+        <div class="ctl"><label for="labRootSpeed">Tốc độ root</label><input id="labRootSpeed" type="range" min="0" max="6" step="0.1" value="1.6"><output>1.6 m/s</output></div>
+
+        <h3>Secondary motion · corrective · giới hạn khớp</h3>
+        <div class="ctl"><label for="labSecondary">Quán tính phụ</label><input id="labSecondary" type="range" min="0" max="1" step="0.05" value="0"><output>0%</output></div>
+        <div class="ctl"><label for="labArmClear">Đẩy tay khỏi thân</label><input id="labArmClear" type="range" min="0" max="0.6" step="0.02" value="0"><output>0°</output></div>
+        <div class="tglrow" aria-label="Tùy chọn rig lab">
+          <button class="btn" id="tglLabLimits" aria-pressed="true">Giới hạn khớp giải phẫu</button>
+          <button class="btn" id="tglLabBreath" aria-pressed="false">Thở + vi chuyển động</button>
+          <button class="btn" id="btnLabReset">↺ Reset Lab</button>
+        </div>
+        <p class="small mono" id="labStatus" role="status">Lab đang tắt mọi lớp phụ — clip gốc phát nguyên trạng. Bật IK/blend/layer rồi xem viewport và export để bake.</p>
+
+        <h3>Graph editor · đường cong góc khớp</h3>
+        <div class="setgrid">
+          <label>Kênh góc
+            <select id="labGraphKey">
+              <option value="armR" selected>Cánh tay phải</option>
+              <option value="armL">Cánh tay trái</option>
+              <option value="elbR">Khuỷu phải</option>
+              <option value="legR">Đùi phải</option>
+              <option value="kneeR">Gối phải</option>
+              <option value="lean">Nghiêng thân</option>
+              <option value="twist">Xoắn thân</option>
+              <option value="rootY">Cao độ root (m)</option>
+            </select></label>
+          <label>&nbsp;<button class="btn" id="btnGraph" style="width:100%">↻ Vẽ lại đường cong</button></label>
+        </div>
+        <canvas id="graphCv" width="640" height="220" aria-label="Đường cong góc khớp theo thời gian"></canvas>
+        <p class="small mono" id="graphInfo">Đường cong lấy mẫu thật từ pose engine (đã gồm các lớp Lab đang bật).</p>
+
+        <h3>Phân tích rig chuyên sâu</h3>
+        <div class="btnrow">
+          <button class="btn primary" id="btnRigAnalyze">🔬 Phân tích rig đang nạp</button>
+          <button class="btn" id="btnRigReport">⬇ Báo cáo rig JSON</button>
+        </div>
+        <div class="modelinfo" id="rigReport" style="margin-top:8px">Chưa phân tích. Báo cáo gồm: map xương, đối xứng trái/phải, tỉ lệ cơ thể, phân bố weights, xương phụ (váy/tóc/đuôi) và cảnh báo retarget.</div>
+        <div class="mapgrid" id="boneMapGrid" aria-label="Bảng map xương Mixamo"></div>
+      </div>
+    </section>
+    <section class="panel" id="cmuPanel">
+      <header>🏃 Thư viện CMU MoCap <span class="tag">2.426 CLIP</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Chỉ mục theo codepawl/cmu-mocap-glb và
+        studioigor/3d-animator-skill: tìm theo style/movement, lọc retarget PASS/FAIL,
+        đo tốc độ/cadence/tiếp đất/trượt chân trước khi retarget. Trang đóng gói bộ
+        xem trước + bộ đo tại chỗ; nạp index JSON/CSV hoặc file BVH CMU của bạn để mở
+        toàn bộ thư viện mà không tải 2.426 clip vào điện thoại.</p>
+        <div class="datasetstats" aria-label="Thống kê CMU">
+          <div class="stat"><div class="n">2.426</div><div class="l">clip</div></div>
+          <div class="stat"><div class="n">2.276.379</div><div class="l">frame</div></div>
+          <div class="stat"><div class="n">10,5 giờ</div><div class="l">@60fps</div></div>
+          <div class="stat"><div class="n">31</div><div class="l">khớp CMU</div></div>
+          <div class="stat"><div class="n">6</div><div class="l">nhóm motion</div></div>
+          <div class="stat"><div class="n" id="cmuLoadedStat">0</div>
+            <div class="l">mục đang nạp</div></div>
+        </div>
+        <div class="setgrid">
+          <label>Tier đích
+            <select id="cmuTier">
+              <option value="objects">objects · đầy đủ</option>
+              <option value="mobile" selected>mobile · nhẹ cho điện thoại</option>
+              <option value="engine">engine · cân bằng game</option>
+              <option value="skeleton">skeleton · chỉ xương/motion</option>
+            </select></label>
+          <label>Lọc chất lượng
+            <select id="cmuQuality">
+              <option value="all" selected>Tất cả PASS + FAIL</option>
+              <option value="pass">Chỉ retarget PASS</option>
+              <option value="fail">Chỉ FAIL / có cờ lỗi</option>
+            </select></label>
+          <label>Style
+            <select id="cmuStyle"><option value="all">Mọi style</option></select></label>
+          <label>Movement
+            <select id="cmuMovement"><option value="all">Mọi movement</option></select></label>
+        </div>
+        <p class="small mono" id="cmuTierInfo" style="margin:8px 0 0"></p>
+        <input class="searchbox" id="cmuSearch" type="search"
+          placeholder="Tìm clip: walk, run, kick, dance, subject, trial…"
+          aria-label="Tìm clip CMU" style="margin-top:8px">
+        <div class="btnrow" style="margin-top:8px">
+          <label class="btn filebtn">⬆ Index JSON/CSV
+            <input id="cmuIndexFile" type="file"
+              accept=".json,.csv,application/json,text/csv" hidden></label>
+          <label class="btn filebtn">⬆ BVH probe / retarget
+            <input id="cmuBvhFile" type="file" accept=".bvh" hidden></label>
+          <button class="btn" id="btnCmuTierOpt">Áp tier vào optimizer</button>
+        </div>
+        <div class="cmuresults" id="cmuResults" aria-live="polite"></div>
+        <h3>Đo trước retarget · phase theo quãng đường</h3>
+        <div class="modelinfo" id="cmuReport">Chọn một clip để xem trước và đo
+        tốc độ, cadence, tiếp đất, trượt chân, vai lệch và gối gập ngược.</div>
+        <div class="ctl"><label for="cmuTargetSpeed">Tốc độ đích</label>
+          <input id="cmuTargetSpeed" type="range" min="0" max="6" step="0.1" value="1.4">
+          <output>1.4 m/s</output></div>
+        <div class="ctl"><label for="cmuLegScale">Tỉ lệ chân đích</label>
+          <input id="cmuLegScale" type="range" min="0.6" max="1.5" step="0.01" value="1">
+          <output>1.00×</output></div>
+        <div class="metricrows" id="cmuPhaseInfo"></div>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn" id="btnCmuPreview">▶ Xem trước</button>
+          <button class="btn primary" id="btnCmuRetarget">Retarget lên Boss1</button>
+          <button class="btn" id="btnCmuPhase">Áp phase chống trượt</button>
+          <button class="btn" id="btnCmuReport">⬇ Báo cáo CMU JSON</button>
+        </div>
+        <p class="small">12 mục đóng gói là preview procedural để thử bộ đo,
+        không phải 2.426 clip CMU thật; nhiều preview sẽ FAIL trượt chân cho tới
+        khi bấm Áp phase chống trượt (phase-lock IK chân) hoặc nạp index/BVH CMU thật.
+        Cờ chất lượng: trượt chân dư sau phase-match &gt;2 cm/s,
+        vai lệch vài cm, gối gập ngược, hoặc metadata retarget_issue. IK 2 xương cho
+        chân dùng ở Rig Lab (foot plant) khi áp phase.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ============ CENTER ============ -->
+  <div class="col col-center">
+    <section class="viewport" id="viewportWrap" aria-label="Viewport 3D">
+      <canvas id="cvGL" aria-hidden="true"></canvas><canvas id="cv"></canvas>
+      <div class="vp-title">
+        <div class="big">V2<span>FUN</span></div>
+        <p><b style="color:var(--txt)">MULTI-PLATFORM ENGINE</b><br>Cross-Platform Flutter Mobile, Web, PC — 3D Game &amp; Animation Engine</p>
+      </div>
+      <div class="vp-badges">
+        <span class="badge" id="clipBadge">CLIP: RUN</span>
+        <span class="badge" id="frameBadge">F 0 · 0.00s</span>
+        <span class="badge" id="jointBadge">21 JOINTS · IK/FK</span>
+      </div>
+      <div id="uniMarkerLayer" aria-label="Marker Universal Auto-Rigger kéo được trên viewport"></div>
+      <div class="vp-tools">
+        <button class="btn" data-view="orbit">◐ Orbit</button>
+        <button class="btn" data-view="front">Front</button>
+        <button class="btn" data-view="side">Side</button>
+        <button class="btn" data-view="top">Top</button>
+        <button class="btn" id="tglSkeleton" aria-pressed="true">🦴 Skeleton</button>
+        <button class="btn" id="tglTrail" aria-pressed="true">〰 Trail</button>
+        <button class="btn" id="tglGrid" aria-pressed="true">▦ Grid</button>
+        <button class="btn" id="tglSpin" aria-pressed="false">⟳ Auto-rotate</button>
+        <button class="btn" data-vpmode="auto" aria-pressed="true">▣ Tự động</button>
+        <button class="btn" data-vpmode="portrait" aria-pressed="false">📱 Dọc</button>
+        <button class="btn" data-vpmode="landscape" aria-pressed="false">🖥 Ngang</button>
+        <button class="btn" id="btnVpFull">⛶ Toàn màn</button>
+        <button class="btn" id="btnVpUI" aria-pressed="false">👁 Ẩn UI</button>
+        <button class="btn" id="btnZoomOut" aria-label="Thu nhỏ">− Zoom</button>
+        <button class="btn" id="btnZoomIn" aria-label="Phóng to">＋ Zoom</button>
+        <button class="btn" id="btnFit">⌂ Vừa khung</button>
+        <span class="vp-hint">Kéo để xoay · cuộn / chụm để zoom</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header>🎬 Preset Animations · Mixamo Library</header>
+      <div class="body">
+        <div class="clips" id="clips">
+          <button class="clip" data-clip="idle">🧘 Idle</button>
+          <button class="clip" data-clip="walk">🚶 Walk</button>
+          <button class="clip on" data-clip="run">🏃 Run</button>
+          <button class="clip" data-clip="jump">🦘 Jump</button>
+          <button class="clip" data-clip="combat">🥊 Combat Combo</button>
+          <button class="clip" data-clip="dance">💃 Dance</button>
+          <button class="clip" data-clip="mocap">✦ AI MoCap</button>
+          <button class="clip" data-clip="kick">🦵 High Kick</button>
+          <button class="clip" data-clip="sneak">🥷 Sneak</button>
+          <button class="clip" data-clip="hit">💥 Hit React</button>
+          <button class="clip" data-clip="victory">🏆 Victory</button>
+          <button class="clip" data-clip="tpose">✚ T-Pose</button>
+        </div>
+        <div class="two" style="margin-top:6px">
+          <div>
+            <div class="ctl"><label for="speedRange">Tốc độ</label><input id="speedRange" type="range" min="0.1" max="2.5" step="0.05" value="1"><output>1.00×</output></div>
+            <div class="ctl"><label for="ampRange">Biên độ</label><input id="ampRange" type="range" min="0" max="1.8" step="0.05" value="1"><output>1.00</output></div>
+          </div>
+          <div>
+            <div class="ctl"><label for="physicsRange">Physics Weight</label><input id="physicsRange" type="range" min="0" max="1" step="0.05" value="0.9"><output>90%</output></div>
+            <div class="ctl"><label for="smoothRange">AI Smoothing</label><input id="smoothRange" type="range" min="0" max="1" step="0.05" value="0.5"><output>50%</output></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="timelinePanel">
+      <header>🎞 Timeline · Animation Tracks</header>
+      <div class="body">
+        <div class="tl-head">
+          <button class="btn" id="btnPrev" aria-label="Về đầu">⏮</button>
+          <button class="btn primary" id="btnPlay" aria-label="Phát / tạm dừng">⏸ Pause</button>
+          <button class="btn" id="btnNext" aria-label="Tới cuối">⏭</button>
+          <button class="btn on" id="btnLoop" aria-pressed="true">🔁 Loop</button>
+          <span class="time" id="timeLabel">0.00 / 6.00s · 30fps</span>
+        </div>
+        <input id="scrub" type="range" min="0" max="6" step="0.01" value="0" aria-label="Tua timeline" style="margin-top:2px">
+        <div class="tl-scroll" id="tlScroll"><div class="tl-inner">
+        <div class="ruler"><div></div><div class="ticks"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:00</span><span>5:00</span><span>6:00</span></div></div>
+        <div class="tracks-wrap"><div class="tracks" id="tracks"><div class="playhead" id="playhead"></div></div></div>
+        </div></div>
+        <p class="small">Chạm vào một track để nhảy tới thời điểm đó. Keyframe: Skeletal Rig · Mixamo Import · AI Pose · Facial Blendshapes · Audio/SFX · Camera.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="consolePanel">
+      <header>⌨ Live Engine Console &amp; Code Synthesis</header>
+      <div class="body">
+        <div class="two">
+          <div>
+            <h3>Engine Console</h3>
+            <div class="logbox" id="logBox" aria-live="polite"></div>
+            <div class="ctl" style="margin-top:10px"><label for="glowRange">Glow / X-Ray</label><input id="glowRange" type="range" min="0" max="1" step="0.05" value="0.65"><output>65%</output></div>
+            <div class="ctl"><label for="wireRange">Wireframe</label><input id="wireRange" type="range" min="0" max="1" step="0.05" value="0.35"><output>35%</output></div>
+          </div>
+          <div>
+            <h3>Code sinh tự động</h3>
+            <div class="code-tabs" id="codeTabs">
+              <button class="btn on" data-code="dart">Flutter · Dart</button>
+              <button class="btn" data-code="shader">Shader</button>
+              <button class="btn" data-code="json">Project JSON</button>
+              <button class="btn" id="btnCopyCode">⧉ Copy</button>
+            </div>
+            <pre class="code" id="codeBox"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="testPanel">
+      <header>✓ Kiểm thử chuẩn Boss1 — mọi tính năng <span class="tag" id="testSummary">CHƯA CHẠY</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Lấy file Boss1 mới upload làm chuẩn: import GLB, mesh/skin/weights,
+        map xương Mixamo, texture, retarget mọi clip, timeline, export GLB + FBX rồi import lại để đối chiếu,
+        BVH, video mocap và nền tảng đích. Mọi số đo đều tính thật trên model đang nạp.</p>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn primary" id="btnRunTests">▶ Chạy lại toàn bộ kiểm thử</button>
+        </div>
+        <div class="prog" aria-hidden="true"><i id="testProg"></i></div>
+        <div class="testlist" id="testList" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="weaknessPanel">
+      <header>🔬 Phân tích nhược điểm nhân vật — đo thật từng khớp
+        <span class="tag" id="weakSummary">CHƯA ĐO</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Đo trực tiếp trên model đang nạp (chuẩn Boss1 v1:
+        58 khớp, 0 clip có sẵn) và trên cả 12 clip mới cập nhật — Idle, Walk, Run, Jump,
+        Combat, Dance, AI MoCap, High Kick, Sneak, Hit React, Victory, T-Pose.
+        Mỗi nhược điểm ghi số đo, mức độ, nguyên nhân và trạng thái đã sửa / chưa sửa;
+        lỗi nào sửa được trong trang thì tự sửa rồi đo lại trước/sau ở mục dưới.</p>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn primary" id="btnWeakAnalyze">▶ Phân tích lại toàn bộ</button>
+          <button class="btn" id="btnWeakFix">🛠 Tự sửa + đo lại</button>
+          <button class="btn" id="btnWeakReport">⬇ Báo cáo JSON</button>
+        </div>
+        <div class="modelinfo" id="weakStatus" style="margin-top:8px">Đang chờ model Boss1 nạp xong rồi tự đo…</div>
+        <h3>Nhược điểm · mức độ · nguyên nhân · trạng thái</h3>
+        <div class="testlist" id="weakList" aria-live="polite"></div>
+        <h3>Tự sửa lỗi sửa được — số trước → sau</h3>
+        <div class="testlist" id="weakFixList"></div>
+        <h3>Đo từng clip: gối ngược · cổ chân xoắn · hông lệch · sàn · vòng lặp · chi chết · jitter</h3>
+        <div class="testlist" id="weakClipList"></div>
+        <h3>Bộ kiểm từng khớp: góc khớp · trục hinge · twist · travel tay/chân · tiếp đất</h3>
+        <div class="testlist" id="weakJointList"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="universalPanel">
+      <header>🧬 Universal Auto-Rigger · 9 Phase
+        <span class="tag" id="uniSummaryTag">0/9 ĐẠT</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Rig nhiều dạng nhân vật bằng cùng một quy trình:
+        người cao/thấp/béo/lùn/chibi, 4 chân, chim, sinh vật, robot và prop kiểu Smart Rig.
+        Bí quyết là <b>đo tỉ lệ từng model rồi fit template theo độ dài xương đo được</b>,
+        không dùng một khung xương cỡ cố định. Mỗi phase chạy riêng, đo thật trên mesh đang nạp;
+        phase sau chỉ mở khi phase trước đạt. Đây là template-fit + hình học trong trình duyệt,
+        không phải model ML của Mixamo/Meshy và không giả lập Smart Rig Beta của Meshy.</p>
+
+        <div class="setgrid" style="margin-top:10px">
+          <label>Loại nhân vật
+            <select id="uniType">
+              <option value="auto" selected>Tự nhận diện</option>
+              <option value="humanoid">Humanoid · người</option>
+              <option value="quadruped">Quadruped · 4 chân</option>
+              <option value="bird">Bird · chim / cánh</option>
+              <option value="creature">Creature · sinh vật / Smart Rig</option>
+              <option value="robot">Robot / Mech</option>
+              <option value="prop">Prop / vật thể</option>
+            </select></label>
+          <label>Template khung xương
+            <select id="uniTemplate">
+              <option value="mixamo65" selected>Mixamo 65 xương</option>
+              <option value="ue5">UE5 / Manny-style</option>
+              <option value="unity">Unity Humanoid</option>
+              <option value="meshy">MeshyRig / Smart Rig-style</option>
+            </select></label>
+          <label>Chế độ rig
+            <select id="uniMode">
+              <option value="auto" selected>Tự động · giữ rig gốc tốt, tạo mới nếu thiếu</option>
+              <option value="new">Luôn tạo rig + weights mới</option>
+              <option value="preserve">Chỉ kiểm tra / giữ rig gốc</option>
+            </select></label>
+          <label>Skinning / Weight
+            <select id="uniSkinMethod">
+              <option value="geodesic" selected>Geodesic diffusion · chống leak</option>
+              <option value="boneheat">Bone-heat approximation</option>
+              <option value="nearest">Nearest bone · cứng cho robot/prop</option>
+            </select></label>
+          <label>Hướng mặt khai báo
+            <select id="uniFacing">
+              <option value="auto" selected>Tự đo từ xương/mesh</option>
+              <option value="+z">Mặt hướng +Z</option>
+              <option value="-z">Mặt hướng −Z</option>
+              <option value="+x">Mặt hướng +X</option>
+              <option value="-x">Mặt hướng −X / sang trái</option>
+            </select></label>
+          <label>Symmetry marker
+            <select id="uniSymmetry">
+              <option value="on" selected>Bật · mirror trái/phải</option>
+              <option value="off">Tắt · nhân vật bất đối xứng</option>
+            </select></label>
+        </div>
+
+        <div class="btnrow" style="margin-top:10px">
+          <label class="btn primary filebtn">⬆ Phase 1 · Import GLB/FBX/OBJ
+            <input id="uniModelFile" type="file" accept=".glb,.gltf,.fbx,.obj" hidden></label>
+          <button class="btn" id="btnUniUseCurrent">Dùng model đang nạp</button>
+          <button class="btn" id="btnUniRunAll">▶ Chạy tuần tự 1 → 9</button>
+          <button class="btn warn" id="btnUniReset">↺ Reset 9 phase</button>
+        </div>
+        <div class="uni-progress" aria-hidden="true"><i id="uniProg"></i></div>
+        <p class="small mono" id="uniProgressText" role="status" style="margin:0">
+          Tiến trình tổng: 0/9 phase đạt · Phase 1 đang mở.</p>
+        <div class="modelinfo" id="uniStatus" style="margin-top:8px">
+          Chưa chạy. Model mặc định Boss1 đã có rig tốt nên chế độ Tự động sẽ giữ rig/weights gốc
+          và kiểm chứng từng phase; import mesh chưa rig hoặc chọn “Luôn tạo rig mới” để dựng skeleton + skinning từ đầu.</div>
+
+        <div class="uni-phases" id="uniPhases" aria-live="polite"></div>
+
+        <h3>Tóm tắt từng phase</h3>
+        <div class="uni-summary" id="uniSummary"></div>
+
+        <h3>File xuất ở Phase 9</h3>
+        <p class="small" style="margin:0">Phase 9 tạo file trong bộ nhớ, import lại để kiểm tương thích,
+        rồi mới mở nút tải. Humanoid có Mixamo + v2fun + CMU31; 4 chân/chim/sinh vật/robot/prop
+        xuất GLB/FBX theo skeleton riêng và BVH tương ứng vì Mixamo/CMU31 là chuẩn người.</p>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="btnUniDlMixamoGlb" disabled>⬇ Mixamo GLB</button>
+          <button class="btn primary" id="btnUniDlMixamoFbx" disabled>⬇ Mixamo FBX 7400</button>
+          <button class="btn" id="btnUniDlFbx7300" disabled>⬇ FBX 7300</button>
+          <button class="btn primary" id="btnUniDlV2funGlb" disabled>⬇ v2fun / Smart GLB</button>
+          <button class="btn" id="btnUniDlV2funBvh" disabled>⬇ v2fun BVH</button>
+          <button class="btn" id="btnUniDlCmuBvh" disabled>⬇ CMU31 BVH</button>
+          <button class="btn" id="btnUniDlReport" disabled>⬇ Báo cáo 9 phase JSON</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ RIGHT ============ -->
+  <div class="col">
+    <section class="panel" id="importPanel">
+      <header>⇅ Import / Export GLB · FBX <span class="tag">BOSS1 CHUẨN</span></header>
+      <div class="body">
+        <label class="dropzone" id="dropZone">
+          <b>⬆ Import model .glb / .gltf / .fbx</b><br>
+          Chạm để chọn file, hoặc kéo &amp; thả vào đây / viewport.<br>
+          <span class="small">Giữ nguyên mesh, màu, texture, skin, xương và animation có sẵn.</span>
+          <input id="modelFile" type="file" accept=".glb,.gltf,.fbx" hidden>
+        </label>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn" id="btnBoss1">★ Dùng mẫu chuẩn Boss1</button>
+        </div>
+        <h3>Model đang nạp</h3>
+        <div class="modelinfo" id="modelInfo">Đang nạp mẫu chuẩn Boss1 Naraka…</div>
+        <h3>Export clip hiện tại (bake 30fps)</h3>
+        <div class="btnrow">
+          <button class="btn primary" id="dlGlb" disabled>⬇ Export .GLB</button>
+          <button class="btn primary" id="dlFbx" disabled>⬇ Export .FBX</button>
+        </div>
+        <p class="small">GLB giữ nguyên mesh/texture/skin gốc, chỉ thêm animation đã bake.
+        FBX binary 7.4 (cm, Y-up) gồm mesh, UV, material + texture nhúng, skin/cluster,
+        bind pose và curve animation — mở trong Blender, Unity, Unreal, Mixamo, v2fun.</p>
+        <p class="small" id="exportStatus" role="status"></p>
+      </div>
+    </section>
+
+    <section class="panel" id="optimizePanel">
+      <header>🗜 Tối ưu dung lượng GLB · FBX <span class="tag">SMART COMPRESS</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Giảm dung lượng thật khi export: nén lại texture theo vai trò
+        (baseColor JPEG, normal/metallic-roughness PNG thu nhỏ), lượng tử hóa normal/UV/weights,
+        giảm keyframe animation theo sai số, hàn đỉnh trùng, tỉa weight nhỏ và nén zlib mảng FBX.
+        Mesh/skin/xương và màu gốc được giữ; file xuất xong tự import lại để đối chiếu.</p>
+        <div class="setgrid" style="margin-top:9px">
+          <label>Preset tối ưu
+            <select id="optPreset">
+              <option value="keep">Giữ nguyên chất lượng</option>
+              <option value="balanced" selected>Cân bằng · texture ≤1024</option>
+              <option value="mobile">Nhẹ mobile · texture ≤512</option>
+              <option value="tiny">Siêu nhẹ · texture ≤256</option>
+              <option value="custom">Tùy chỉnh bên dưới</option>
+            </select></label>
+          <label>Texture tối đa
+            <select id="optTexMax">
+              <option value="4096">4096 px</option>
+              <option value="2048">2048 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="512">512 px</option>
+              <option value="256">256 px</option>
+              <option value="0">Không đổi texture</option>
+            </select></label>
+          <label>FPS bake animation
+            <select id="optFps">
+              <option value="30" selected>30 fps</option>
+              <option value="24">24 fps</option>
+              <option value="15">15 fps · nhẹ nhất</option>
+            </select></label>
+          <label>Giảm keyframe (sai số cho phép)
+            <select id="optKeyTol">
+              <option value="0">Không giảm</option>
+              <option value="0.002">Rất nhẹ · 0,11°</option>
+              <option value="0.006" selected>Cân bằng · 0,34°</option>
+              <option value="0.015">Mạnh · 0,86°</option>
+              <option value="0.04">Siêu mạnh · 2,3°</option>
+            </select></label>
+        </div>
+        <div class="ctl"><label for="optJpegQ">Chất lượng JPEG</label><input id="optJpegQ" type="range" min="0.4" max="0.95" step="0.01" value="0.82"><output>82%</output></div>
+        <div class="tglrow" aria-label="Tùy chọn tối ưu">
+          <button class="btn" id="tglOptQuant" aria-pressed="true">Lượng tử hóa GLB</button>
+          <button class="btn" id="tglOptWeld" aria-pressed="true">Hàn đỉnh + tỉa weight</button>
+          <button class="btn" id="tglOptDropAnim" aria-pressed="true">Bỏ animation cũ</button>
+          <button class="btn" id="tglOptZlib" aria-pressed="true">Nén zlib FBX</button>
+        </div>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn" id="btnOptAnalyze">📊 Phân tích dung lượng</button>
+        </div>
+        <div id="optBreakdown" style="margin-top:6px"></div>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn primary" id="btnOptGlb">⬇ Export .GLB tối ưu</button>
+          <button class="btn primary" id="btnOptFbx">⬇ Export .FBX tối ưu</button>
+        </div>
+        <div class="prog" aria-hidden="true"><i id="optProg"></i></div>
+        <div class="modelinfo" id="optReport" style="margin-top:8px">Chưa tối ưu. Bấm Phân tích dung lượng để xem texture / hình học / animation đang chiếm bao nhiêu, rồi export bản tối ưu của clip hiện tại.</div>
+        <p class="small">Lưu ý: preset nhẹ giảm độ phân giải texture nên ảnh sẽ mềm hơn khi zoom gần.
+        Muốn giữ nét tối đa, chọn Giữ nguyên hoặc texture 2048. File gốc không bị sửa.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="exportPanel">
+      <header>⇪ Cross-Platform Flutter &amp; Export</header>
+      <div class="body">
+        <h3>Export Targets</h3>
+        <div class="targets" id="targets">
+          <button class="target on" data-target="Flutter App"><span class="ic">🦋</span>Flutter App<small>Android / iOS</small></button>
+          <button class="target" data-target="Web"><span class="ic">🌐</span>Web<small>WebGL / WebGPU</small></button>
+          <button class="target" data-target="PC Standalone"><span class="ic">🖥</span>PC Standalone<small>Windows / macOS</small></button>
+        </div>
+        <h3>Build Output Console</h3>
+        <div class="logbox" id="buildLog" style="height:104px"></div>
+        <h3>Tải file thật từ clip hiện tại</h3>
+        <div class="btnrow">
+          <button class="btn primary" id="dlBvh">⬇ BVH Motion</button>
+          <button class="btn" id="dlGltf">⬇ glTF Skeleton</button>
+        </div>
+        <div class="btnrow" style="margin-top:7px">
+          <button class="btn" id="dlDart">⬇ Flutter Dart</button>
+          <button class="btn" id="dlJson">⬇ Project JSON</button>
+        </div>
+        <p class="small">BVH/glTF skeleton sinh từ animation đang phát. Export GLB/FBX đầy đủ mesh + skin ở panel Import / Export phía trên.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="flutterPanel">
+      <header>🦋 Flutter 3D Controller <span class="tag">v2.3.0 API</span></header>
+      <div class="body">
+        <p class="small" style="margin:0">Export Dart theo
+        m-r-davari/flutter_3d_controller: GLB/GLTF/OBJ/FBX, play/pause/switch
+        animation, getAvailableAnimations, gesture interceptor và model-viewer.
+        Chế độ three_d_viewer dùng Three.js + InAppWebView cho AR và scrub animation.
+        Engine hiện xuất trực tiếp GLB/FBX; OBJ/GLTF là định dạng asset đích trong app.</p>
+        <div class="setgrid" style="margin-top:9px">
+          <label>Viewer
+            <select id="flutterViewer">
+              <option value="controller" selected>flutter_3d_controller</option>
+              <option value="three">three_d_viewer · AR + scrub</option>
+            </select></label>
+          <label>Định dạng asset
+            <select id="flutterFormat">
+              <option value="glb" selected>GLB</option>
+              <option value="gltf">GLTF</option>
+              <option value="obj">OBJ</option>
+              <option value="fbx">FBX</option>
+            </select></label>
+          <label>Animation
+            <select id="flutterAnimation"></select></label>
+          <label>Loop count (0 = lặp vô hạn)
+            <select id="flutterLoop">
+              <option value="0" selected>0 · vô hạn</option>
+              <option value="1">1 lần</option>
+              <option value="2">2 lần</option>
+              <option value="3">3 lần</option>
+              <option value="5">5 lần</option>
+            </select></label>
+        </div>
+        <div class="tglrow" aria-label="Tùy chọn Flutter">
+          <button class="btn" id="tglFlutterAutoplay" aria-pressed="true">Autoplay</button>
+          <button class="btn" id="tglFlutterGesture" aria-pressed="true">Gesture interceptor</button>
+          <button class="btn" id="tglFlutterAr" aria-pressed="false">AR (three_d_viewer)</button>
+        </div>
+        <div class="btnrow" style="margin-top:9px">
+          <button class="btn" id="btnFlutterList">getAvailableAnimations()</button>
+          <button class="btn primary" id="btnFlutterPlay">▶ playAnimation</button>
+          <button class="btn" id="btnFlutterPause">⏸ pauseAnimation</button>
+          <button class="btn" id="btnFlutterRotate">⟳ startRotation</button>
+          <button class="btn" id="btnFlutterStopRotate">■ stopRotation</button>
+        </div>
+        <div class="modelinfo" id="flutterAnimList" style="margin-top:8px">
+          Chưa lấy danh sách animation.</div>
+        <h3>Dart sinh tự động</h3>
+        <pre class="code fluttercode" id="flutterCode"></pre>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn" id="btnFlutterCopy">⧉ Copy Dart</button>
+          <button class="btn primary" id="btnFlutterDownload">⬇ Flutter Dart</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header>📈 Performance Runtime</header>
+      <div class="body">
+        <div class="perf">
+          <div class="p"><b id="perfFps" style="color:var(--cyan)">—</b><span>FPS</span></div>
+          <div class="p"><b id="perfMs" style="color:var(--grn)">—</b><span>Frame ms</span></div>
+          <div class="p"><b id="perfJoints" style="color:var(--vio)">21</b><span>Joints</span></div>
+          <div class="p"><b id="perfDraw" style="color:var(--org)">—</b><span>Draw calls</span></div>
+        </div>
+        <canvas id="perfCv" width="560" height="112" aria-label="Biểu đồ FPS theo thời gian"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" id="assetPanel">
+      <header>🗂 Asset Library <span class="tag">SKIN</span></header>
+      <div class="body">
+        <div class="assets" id="skins">
+          <button class="asset on" data-skin="xray"><span class="ic">🩻</span>X-Ray Hero<small>hologram</small></button>
+          <button class="asset" data-skin="robot"><span class="ic">🤖</span>Robot<small>mech rig</small></button>
+          <button class="asset" data-skin="ninja"><span class="ic">🥷</span>Ninja<small>stealth</small></button>
+          <button class="asset" data-skin="ghost"><span class="ic">👻</span>Ghost<small>phantom</small></button>
+          <button class="asset" data-skin="gold"><span class="ic">🏆</span>Gold<small>champion</small></button>
+          <button class="asset" data-skin="lava"><span class="ic">🌋</span>Lava<small>fire core</small></button>
+        </div>
+        <h3>Bone Structures · Materials · Videos</h3>
+        <div class="assets">
+          <button class="asset" data-jump="rigPanel"><span class="ic">🦴</span>Bone<small>21 khớp lõi</small></button>
+          <button class="asset" data-jump="consolePanel"><span class="ic">🎨</span>Materials<small>shader lab</small></button>
+          <button class="asset" data-jump="mocapPanel"><span class="ic">🎞</span>Videos<small>mocap gen</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <header>🧠 AI Pipeline v2027</header>
+      <div class="body">
+        <div class="pipe"><span>Pose</span><i>→</i><span>Depth</span><i>→</i><span>Hands</span><i>→</i><span>Face</span><i>→</i><span>Clean</span><i>→</i><span>Retarget</span></div>
+        <ul class="small" style="margin:6px 0;padding-left:17px">
+          <li>Markerless mocap từ video thường, không cần suit / marker.</li>
+          <li>Foot-lock chống trượt chân, floor clamp chống chìm sàn.</li>
+          <li>Despike + smoothing giữ nhịp chuyển động gốc.</li>
+          <li>Root-motion tách riêng cho game controller.</li>
+          <li>Import/export GLB + FBX thật, kèm BVH cho Mixamo, Unity, UE5, Roblox, v2fun.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ DOCS ============ -->
+<section class="docs" id="docs">
+  <h2 style="font-size:26px;margin:10px 0 4px">Engine Modules — toàn bộ hệ thống</h2>
+  <p class="small" style="max-width:760px">Một engine, mọi nền tảng: dựng rig một lần, retarget mọi motion, xuất cho Flutter app, Web, PC và Mobile từ cùng một project.</p>
+  <div class="mods" id="mods"></div>
+
+  <h2 style="font-size:24px;margin:26px 0 10px">Quy trình Video → Game trong 6 bước</h2>
+  <div class="steps">
+    <div class="step"><h3>Quay / tải video</h3><p>Video toàn thân, camera đứng yên cho kết quả tốt nhất. Webcam trực tiếp cũng dùng được.</p></div>
+    <div class="step"><h3>AI trích pose</h3><p>Markerless pose + depth estimation dựng skeleton 3D theo từng frame.</p></div>
+    <div class="step"><h3>Dọn motion</h3><p>Smoothing, despike, foot-lock, khóa sàn, cắt đoạn thừa trên timeline.</p></div>
+    <div class="step"><h3>Auto-rig nhân vật</h3><p>Map xương theo chuẩn Mixamo 21 khớp, bù A-pose / T-pose tự động.</p></div>
+    <div class="step"><h3>Retarget &amp; tinh chỉnh</h3><p>Chỉnh từng khớp FK, lật gương, blend clip, physics weight.</p></div>
+    <div class="step"><h3>Xuất đa nền tảng</h3><p>GLB, FBX, BVH, Flutter Dart, Web build, PC standalone từ một nút bấm.</p></div>
+  </div>
+
+  <h2 style="font-size:24px;margin:26px 0 10px">Ma trận nền tảng</h2>
+  <div class="matrix">
+    <div class="mx"><h3>🦋 Flutter App</h3><ul><li>Android + iOS một codebase Dart</li><li>Impeller renderer, 120Hz</li><li>Nhúng viewport 3D vào widget</li><li>Touch joystick + gesture camera</li></ul></div>
+    <div class="mx"><h3>🌐 Web</h3><ul><li>WebGPU trước, WebGL2 dự phòng</li><li>WASM cho physics + retarget</li><li>Chạy ngay trong trình duyệt điện thoại</li><li>Không cần cài đặt</li></ul></div>
+    <div class="mx"><h3>🖥 PC Standalone</h3><ul><li>Windows / macOS / Linux</li><li>Editor đầy đủ: timeline, graph editor</li><li>Batch export BVH / FBX / glTF</li><li>Phím tắt WASD + chuột</li></ul></div>
+    <div class="mx"><h3>🎮 Game Runtime</h3><ul><li>Character controller + root motion</li><li>State machine Idle/Walk/Run/Combat</li><li>IK chân bám địa hình</li><li>Blend tree theo tốc độ</li></ul></div>
+  </div>
+</section>
+<footer>V2FUN Engine v2027 · Flutter × Web × PC × Mobile · Rig — Animation — AI Video MoCap — Game 3D</footer>
+</main>
+<script src="js/00-model-core.js"></script>
+<script src="js/01-app-core.js"></script>
+<script src="assets/boss1-part1.js"></script><script src="assets/boss1-part2.js"></script><script src="assets/boss1-part3.js"></script><script src="assets/boss1-part4.js"></script><script src="assets/boss1-part5.js"></script><script src="assets/boss1-part6.js"></script><script src="js/02-model-ui.js"></script>
+<script src="js/03-rig-animation-lab.js"></script>
+<script src="js/04-cmu-flutter-hq.js"></script>
+<script src="js/05-weakness-analysis.js"></script>
+<script src="js/06-github-mocap-pipeline.js"></script>
+
+<script src="js/07-auto-rigger.js"></script>
+
+<script src="js/08-onnx-tfjs.js"></script>
+
+</body>
+</html>
+
