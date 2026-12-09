@@ -974,6 +974,12 @@ function flutterCode(){
     $("tglFlutterGesture").getAttribute("aria-pressed")==="true";
   var ar=$("tglFlutterAr")&&
     $("tglFlutterAr").getAttribute("aria-pressed")==="true";
+  var texture=!$("tglFlutterTexture")||
+    $("tglFlutterTexture").getAttribute("aria-pressed")==="true";
+  var camZoom=$("flutterCamZoom")?$("flutterCamZoom").value:"1";
+  var camTheta=$("flutterCamTheta")?$("flutterCamTheta").value:"0";
+  var camPhi=$("flutterCamPhi")?$("flutterCamPhi").value:"15";
+  var animSpeed=$("flutterAnimSpeed")?$("flutterAnimSpeed").value:"1";
   var asset="assets/models/"+assetFileName();
   if(viewer==="three"){
     return [
@@ -995,6 +1001,11 @@ function flutterCode(){
 "    'ar': "+ar+",",
 "    'scrubAnimation': true,",
 "    'gestureInterceptor': "+gesture+",",
+"    'texture': "+texture+",",
+"    'cameraZoom': "+camZoom+",",
+"    'cameraThetaDeg': "+camTheta+",",
+"    'cameraPhiDeg': "+camPhi+",",
+"    'animationSpeed': "+animSpeed+",",
 "  };",
 "",
 "  @override",
@@ -1022,6 +1033,15 @@ function flutterCode(){
 "",
 "class _V2FunFlutter3DState extends State<V2FunFlutter3D> {",
 "  final Flutter3DController _controller = Flutter3DController();",
+"",
+"  // Camera / texture / animation control (V2FUN export settings).",
+"  // Apply these through the viewer's camera + texture options in",
+"  // flutter_3d_controller v2.3.0 for your target platform.",
+"  static const cameraZoom = "+camZoom+";",
+"  static const cameraThetaDeg = "+camTheta+";",
+"  static const cameraPhiDeg = "+camPhi+";",
+"  static const animationSpeed = "+animSpeed+";",
+"  static const textureEnabled = "+texture+";",
 "",
 "  Future<void> _onModelLoaded(String modelAddress) async {",
 "    final animations = await _controller.getAvailableAnimations();",

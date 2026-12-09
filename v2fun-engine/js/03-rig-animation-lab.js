@@ -2021,8 +2021,19 @@ function highlightAngleRow(frame,scroll){
     r.classList.toggle("on",f===frame);
     if(Math.abs(f-frame)<bestDiff){bestDiff=Math.abs(f-frame);best=r}
   });
-  if(scroll&&best&&best.scrollIntoView)
-    best.scrollIntoView({block:"nearest"});
+  if(scroll&&best){
+    /* Chỉ cuộn hộp bảng (.angwrap), không dùng scrollIntoView:
+       nó cuộn cả trang xuống panel này — lỗi mở bằng mobile bị
+       tự kéo xuống dưới khi preload mẫu võ thuật lúc khởi động. */
+    var wrap=table.parentElement;
+    if(wrap){
+      var wr=wrap.getBoundingClientRect(),
+        br=best.getBoundingClientRect();
+      if(br.top<wr.top||br.bottom>wr.bottom)
+        wrap.scrollTop+=br.top-wr.top-
+          (wrap.clientHeight-best.offsetHeight)/2;
+    }
+  }
 }
 function cmpFrameInfo(frame){
   var track=cmpTrack();if(!track)return "";

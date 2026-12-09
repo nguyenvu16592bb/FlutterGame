@@ -1,8 +1,9 @@
-# V2FUN Engine v2027 — v7
+# V2FUN Engine v2027 — v11
 
 Engine đa nền tảng Flutter / Mobile / Web / PC: rig, animation, game 3D,
-Mixamo, v2fun, video MoCap. Bản v7, chia module từ file export
-`v2fun-engine-v2027.html` (18 MB nguyên khối) để đẩy lên GitHub theo đợt nhỏ.
+Mixamo, v2fun, video MoCap. Bản v11, chia module từ file export
+`v2fun-engine-v2027.html` (35 MB nguyên khối — base64 Boss1 bị lặp 2 lần
+trong export nên đã dedupe về 1 bản) để đẩy lên GitHub theo đợt nhỏ.
 
 ## Mở thử
 
@@ -10,20 +11,27 @@ Mở `index.html` bằng trình duyệt (khuyến nghị qua HTTP static server 
 GitHub Pages; mở `file://` cũng chạy vì model mẫu nhúng sẵn dưới dạng
 base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính chạy local.
 
-## Có gì trong v7
+## Có gì mới từ v8 đến v11 (so với v7)
 
-- **Universal Auto-Rigger — 9 phase** (phase sau chỉ mở khi phase trước đạt):
-  1. Import + Pre-check, 2. Phân loại + Tự nhận diện, 3. Căn chỉnh + Đo tỉ lệ,
-  4. Marker/Anchor, 5. Fit khung xương template (Mixamo 65 / UE5 / Unity /
-  MeshyRig), 6. Skinning + Weight, 7. Sửa rest pose, 8. Kiểm thử + Retarget,
-  9. Xuất Mixamo + v2fun + CMU31. Hỗ trợ Humanoid / Quadruped / Bird /
-  Creature / Robot / Prop.
-- **Tầng trình duyệt ONNX/TFJS (offline):** MediaPipe Pose 33 / Holistic,
-  nạp model `.onnx` / `.tfjs` từ file hoặc URL, phân loại động tác,
-  làm mượt One Euro + despike, kiểm gót/mũi chân chạm đất, đo FPS/latency/RAM.
-  Chạy offline, không tốn tiền, dữ liệu không rời máy.
-- Viewport X-ray, 8 clip, timeline 7 track, import/export GLB/FBX,
-  MoCap QA, Smart Size Optimizer, thư viện CMU, Flutter 3D Controller.
+- **v8 — MaxBake-style workspace 14 tab:** Bake Lab (Normal/AO/Curvature/
+  Position/Thickness/ID/PBR, cage, Leak Fixer, Preview, UDIM, batch),
+  Texture/Material node Standard Surface, Sculpt/Retopology/UV/Cloth,
+  Face/Finger Rig, rig hiện đại modular/IK-FK/retarget, Game Mode, Render Lab.
+- **v9 — Flutter Scene + Flutter hiện đại (KHÔNG viết game vào):**
+  panel Flutter Scene (bdero/flutter_scene: scene graph, PBR, skeletal
+  animation, physics kiểu Rapier, audio kiểu SoLoud, .fscene JSON, scene
+  editor, xuất code Dart), Flutter GPU/Impeller, flutter_3d_controller
+  v2.3.0, Dart 3/Material 3/Riverpod/BLoC, xuất project đa nền tảng,
+  Performance Lab.
+- **v10 — AutoRig v1.0.3 theo video MaxBake của Đoàn Tuấn Anh:**
+  AutoRig 2 nhân vật liên tiếp, body segmentation tô màu từng bộ phận,
+  hộp thoại tiến trình 'Auto Rig: character in parts', Face Rig 66 điểm
+  control, Skin Weights Lab (brush, heatmap, kiểm leak, normalize).
+- **v11 — Sửa lỗi mobile tự cuộn:** mở trang trên mobile không còn bị kéo
+  xuống dưới (bảng góc MoCap QA chỉ cuộn trong hộp của nó).
+- Giữ nguyên v7: Universal Auto-Rigger 9 phase, tầng trình duyệt ONNX/TFJS
+  offline, viewport X-ray, 8 clip, timeline 7 track, import/export
+  GLB/FBX, MoCap QA, Smart Size Optimizer, thư viện CMU.
 - Nhân vật mẫu mặc định: Boss1 v1 (`Boss1_naraka_v2fun_fixed.glb`,
   13.045.104 B, 58 khớp, 3 texture, Mixamo map 21/21).
 
@@ -40,8 +48,12 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
 - `js/06-github-mocap-pipeline.js` — pipeline MoCap GitHub, preset Mixamo/v2fun
 - `js/07-auto-rigger.js` — Universal Auto-Rigger 9 phase
 - `js/08-onnx-tfjs.js` — tầng trình duyệt ONNX/TFJS
+- `js/09-workspace-labs.js` — Workspace Labs (Bake/Texture/Sculpt/Retopo/
+  UV/Cloth/Face/Render) + Flutter Scene + AutoRig v1.0.3
 - `assets/boss1-part1..6.js` — model Boss1 mẫu, base64 chia 6 chunk
   (mỗi chunk ≤ 2,9 MB), JS lúc load ghép lại thành GLB rồi nạp như cũ.
+  Link "Tải assets/boss1.glb" trong panel Flutter được JS gán lại từ
+  các chunk này lúc load (không còn base64 lặp trong index.html).
 
 ## Lưu ý
 

@@ -41,6 +41,24 @@
     <button data-go="testPanel">✓ Kiểm thử Boss1</button>
     <button data-go="docs">📘 Documentation</button>
   </nav>
+  <nav class="ws-tabs" aria-label="Workspace">
+    <button data-ws="home" class="on">Home</button>
+    <button data-ws="sculpt">Sculpt</button>
+    <button data-ws="retopo">Retopology</button>
+    <button data-ws="edit">Edit</button>
+    <button data-ws="uv">UV</button>
+    <button data-ws="bake">Bake</button>
+    <button data-ws="texture">Texture</button>
+    <button data-ws="cloth">Cloth</button>
+    <button data-ws="rigging">Rigging</button>
+    <button data-ws="autorig103">AutoRig v1.0.3</button>
+    <button data-ws="animation">Animation</button>
+    <button data-ws="game">Game Mode</button>
+    <button data-ws="render">Render</button>
+    <button data-ws="flutterscene">Flutter Scene</button>
+    <button data-ws="window">Window</button>
+    <button data-ws="help">Help</button>
+  </nav>
 </div></header>
 
 <main class="wrap">
@@ -1107,7 +1125,20 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
           <button class="btn" id="tglFlutterAutoplay" aria-pressed="true">Autoplay</button>
           <button class="btn" id="tglFlutterGesture" aria-pressed="true">Gesture interceptor</button>
           <button class="btn" id="tglFlutterAr" aria-pressed="false">AR (three_d_viewer)</button>
+          <button class="btn" id="tglFlutterTexture" aria-pressed="true">Texture</button>
         </div>
+        <div class="two" style="margin-top:6px">
+          <div>
+            <div class="ctl"><label for="flutterCamZoom">Camera zoom</label><input id="flutterCamZoom" type="range" min="0.5" max="3" step="0.05" value="1"><output>1.00×</output></div>
+            <div class="ctl"><label for="flutterCamTheta">Camera theta</label><input id="flutterCamTheta" type="range" min="-180" max="180" step="1" value="0"><output>0°</output></div>
+          </div>
+          <div>
+            <div class="ctl"><label for="flutterCamPhi">Camera phi</label><input id="flutterCamPhi" type="range" min="-80" max="80" step="1" value="15"><output>15°</output></div>
+            <div class="ctl"><label for="flutterAnimSpeed">Tốc độ animation</label><input id="flutterAnimSpeed" type="range" min="0.25" max="2.5" step="0.05" value="1"><output>1.00×</output></div>
+          </div>
+        </div>
+        <p class="small">Camera/texture/animation control ở trên được ghi vào Dart sinh tự động (config của viewer);
+        gesture interceptor xử lý cử chỉ chạm trên mobile để không xung đột cuộn trang.</p>
         <div class="btnrow" style="margin-top:9px">
           <button class="btn" id="btnFlutterList">getAvailableAnimations()</button>
           <button class="btn primary" id="btnFlutterPlay">▶ playAnimation</button>
@@ -1122,6 +1153,7 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
         <div class="btnrow" style="margin-top:8px">
           <button class="btn" id="btnFlutterCopy">⧉ Copy Dart</button>
           <button class="btn primary" id="btnFlutterDownload">⬇ Flutter Dart</button>
+          <button class="btn" data-ws-go="flutterscene">Mở panel Flutter Scene</button>
         </div>
       </div>
     </section>
@@ -1175,6 +1207,883 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
   </div>
 </div>
 
+<!-- ============ WORKSPACE / BAKE & SURFACE LABS ============ -->
+<section class="panel ws-wrap" id="wsPanel">
+  <header>▦ Workspace — Bake · Texture · Sculpt · Rig · Game · Render
+    <span class="tag">MỞ RỘNG KIỂU MAXBAKE</span></header>
+  <div class="body">
+    <p class="small" style="margin-top:0">Bộ công cụ bề mặt viết bằng code riêng của V2FUN Engine, lấy cảm hứng từ giao diện
+    workspace trong ảnh CGA MaxBake v1.0.3 — <b>không phải MaxBake thật</b>, không dùng code của MaxBake.
+    Mọi tính năng v7 (Universal Auto-Rigger 9 phase, ONNX/TFJS offline, Mixamo/v2fun, CMU, MoCap) giữ nguyên ở các panel phía trên.
+    Chọn tab ở thanh workspace trên cùng: Home, Sculpt, Retopology, Edit, UV, Bake, Texture, Cloth, Rigging, AutoRig v1.0.3, Animation, Game Mode, Render, Flutter Scene, Window, Help.</p>
+
+    <!-- HOME -->
+    <div class="ws-panel on" id="ws-home">
+      <div class="ws-grid">
+        <div>
+          <h3>Model đang nạp (đo thật)</h3>
+          <div id="wsHomeStats"><p class="small">Đang chờ Boss1 nạp…</p></div>
+          <div class="btnrow" style="margin-top:10px">
+            <button class="btn primary" id="wsRunAll">✓ Kiểm thử tất cả Lab</button>
+            <button class="btn" data-ws-go="bake">Mở Bake Lab</button>
+            <button class="btn" data-ws-go="texture">Mở Texture Lab</button>
+            <button class="btn" data-ws-go="autorig103">Mở AutoRig v1.0.3</button>
+            <button class="btn" data-ws-go="flutterscene">Mở Flutter Scene</button>
+          </div>
+        </div>
+        <div>
+          <h3>Kết quả kiểm thử nhanh</h3>
+          <div id="wsHomeTests"><p class="small">Chưa chạy. Nút kiểm thử chạy thật trong trình duyệt: bake preview, topology, UV, cloth 1 bước, face rig, game 1 bước, render nhỏ.</p></div>
+          <ul class="ws-checks">
+            <li><span class="ws-chip real">CHẠY THẬT</span> <b>Bake rasterize UV, topology, UV overlap, decimate, material, sculpt, game, render PNG</b> — tính trực tiếp trên mesh đang nạp.</li>
+            <li><span class="ws-chip sim">MÔ PHỎNG / PROCEDURAL</span> <b>AO, curvature, thickness, cloth 2D, face morph, HDRI gradient</b> — xấp xỉ từ hình học, ghi rõ ở từng panel.</li>
+            <li><span class="ws-chip wait">ĐANG CHUẨN BỊ</span> <b>MCP/AI (ChatGPT/Claude)</b> — chưa kết nối được, xem tab Help.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCULPT -->
+    <div class="ws-panel" id="ws-sculpt">
+      <div class="ws-grid">
+        <div>
+          <h3>Sculpt brush <span class="ws-chip real">CHẠY THẬT TRÊN BOSS1</span></h3>
+          <div class="ctl"><label for="scBrush">Brush</label>
+            <select id="scBrush"><option value="smooth">Smooth — làm mượt</option>
+            <option value="inflate">Inflate — phồng theo normal</option>
+            <option value="grab">Grab — kéo lệch</option></select><output></output></div>
+          <div class="ctl"><label for="scRegion">Vùng</label>
+            <select id="scRegion"><option value="head">Đầu</option><option value="torso" selected>Thân</option>
+            <option value="armL">Tay trái</option><option value="armR">Tay phải</option>
+            <option value="legL">Chân trái</option><option value="legR">Chân phải</option></select><output></output></div>
+          <div class="ctl"><label for="scRadius">Bán kính</label><input id="scRadius" type="range" min="0.05" max="0.6" step="0.01" value="0.25"><output>0.25 m</output></div>
+          <div class="ctl"><label for="scStrength">Lực</label><input id="scStrength" type="range" min="0.05" max="1" step="0.05" value="0.4"><output>40%</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="scApply">Áp brush lên Boss1</button>
+            <button class="btn" id="scUndo">↩ Hoàn tác</button>
+            <button class="btn" id="scReset">Reset mesh gốc</button>
+            <button class="btn" id="scTest">✓ Kiểm thử sculpt</button>
+          </div>
+          <p class="small">Brush sửa trực tiếp đỉnh của model đang nạp — viewport phía trên cập nhật ngay. Hoàn tác/Reset khôi phục mesh gốc trong phiên này.</p>
+        </div>
+        <div><h3>Bảng đo sculpt</h3><div id="scStats"><p class="small">Chưa áp brush.</p></div></div>
+      </div>
+    </div>
+
+    <!-- RETOPOLOGY -->
+    <div class="ws-panel" id="ws-retopo">
+      <div class="ws-grid">
+        <div>
+          <h3>Retopology <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <div class="ctl"><label for="rtCell">Decimate cell</label><input id="rtCell" type="range" min="0.005" max="0.08" step="0.005" value="0.02"><output>20 mm</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rtDecimate">Decimate</button>
+            <button class="btn" id="rtQuad">Remesh quad (ghép cặp tri)</button>
+            <button class="btn" id="rtCheck">✓ Kiểm topology</button>
+            <button class="btn" id="rtObj">⬇ Xuất OBJ bản decimate</button>
+          </div>
+          <p class="small">Decimate bằng vertex clustering thật; remesh quad ghép cặp tam giác kề thành quad và đo tỉ lệ quad. Kiểm topology: non-manifold, cạnh biên, tri suy biến, normal lật, UV overlap ước lượng.</p>
+        </div>
+        <div><h3>Bảng đo topology (Boss1)</h3><div id="rtStats"><p class="small">Bấm Kiểm topology.</p></div></div>
+      </div>
+    </div>
+
+    <!-- EDIT -->
+    <div class="ws-panel" id="ws-edit">
+      <div class="ws-grid">
+        <div>
+          <h3>Edit transform <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <div class="ctl"><label for="edScale">Scale</label><input id="edScale" type="range" min="0.5" max="2" step="0.01" value="1"><output>1.00×</output></div>
+          <div class="ctl"><label for="edRotY">Xoay Y</label><input id="edRotY" type="range" min="-180" max="180" step="1" value="0"><output>0°</output></div>
+          <div class="ctl"><label for="edMoveY">Dời Y</label><input id="edMoveY" type="range" min="-0.5" max="0.5" step="0.01" value="0"><output>0 cm</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="edApply">Áp lên Boss1</button>
+            <button class="btn" id="edCenter">Căn tâm + đặt sàn Y=0</button>
+            <button class="btn" id="edNorm">Chuẩn hoá cao 1,80 m</button>
+            <button class="btn" id="edReset">Reset mesh gốc</button>
+            <button class="btn" id="edTest">✓ Kiểm thử Edit</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo Edit</h3><div id="edStats"><p class="small">Chưa áp transform.</p></div></div>
+      </div>
+    </div>
+
+    <!-- UV -->
+    <div class="ws-panel" id="ws-uv">
+      <div class="ws-grid">
+        <div>
+          <h3>UV Lab <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <canvas class="ws-canvas" id="uvCanvas" width="512" height="512" aria-label="UV map của model"></canvas>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn" id="uvDraw">Vẽ UV gốc</button>
+            <button class="btn" id="uvUnwrap">Unwrap planar (bản sao)</button>
+            <button class="btn" id="uvPack">Pack UV island (bản sao)</button>
+            <button class="btn primary" id="uvCheck">✓ Kiểm overlap / flipped</button>
+          </div>
+          <p class="small">Unwrap/pack làm trên bản sao UV để đo, không ghi đè UV gốc của Boss1.</p>
+        </div>
+        <div><h3>Bảng đo UV</h3><div id="uvStats"><p class="small">Bấm Kiểm overlap / flipped.</p></div></div>
+      </div>
+    </div>
+
+    <!-- BAKE -->
+    <div class="ws-panel" id="ws-bake">
+      <div class="ws-grid">
+        <div>
+          <h3>Bake Lab — high → low <span class="ws-chip real">RASTERIZE THẬT</span>
+          <span class="ws-chip sim">AO/CURV/THICK XẤP XỈ</span></h3>
+          <div class="ctl"><label for="bkMap">Map</label>
+            <select id="bkMap">
+              <option value="normal">Normal</option><option value="ao">AO</option>
+              <option value="curvature">Curvature</option><option value="position">Position</option>
+              <option value="thickness">Thickness</option><option value="id">ID (theo mảnh mesh)</option>
+              <option value="basecolor">PBR BaseColor</option><option value="metallic">PBR Metallic</option>
+              <option value="roughness">PBR Roughness</option><option value="emissive">PBR Emissive</option>
+            </select><output></output></div>
+          <div class="ctl"><label for="bkRes">Độ phân giải</label>
+            <select id="bkRes"><option value="512">512</option><option value="1024" selected>1024</option>
+            <option value="2048">2048</option></select><output></output></div>
+          <div class="ctl"><label for="bkLow">Low mesh</label>
+            <select id="bkLow"><option value="0.01">Decimate nhẹ (cell 10 mm)</option>
+            <option value="0.02" selected>Decimate vừa (cell 20 mm)</option>
+            <option value="0.04">Decimate mạnh (cell 40 mm)</option>
+            <option value="0">Giữ nguyên mesh (high = low)</option></select><output></output></div>
+          <div class="ctl"><label for="bkSamples">Samples</label><input id="bkSamples" type="range" min="1" max="64" step="1" value="16"><output>16</output></div>
+          <div class="ctl"><label for="bkCage">Cage offset</label><input id="bkCage" type="range" min="0" max="0.1" step="0.005" value="0.02"><output>20 mm</output></div>
+          <div class="ctl"><label for="bkPad">Dilation/padding</label><input id="bkPad" type="range" min="0" max="32" step="1" value="8"><output>8 px</output></div>
+          <div class="ctl"><label for="bkUdim">UDIM tile</label>
+            <select id="bkUdim"><option value="1001" selected>1001</option><option value="1002">1002</option>
+            <option value="1011">1011</option><option value="1012">1012</option></select><output></output></div>
+          <div class="btnrow">
+            <button class="btn" id="bkPreview">Preview Mode (256px nhanh)</button>
+            <button class="btn primary" id="bkBake">▶ Bake full</button>
+            <button class="btn" id="bkLeak">Leak Fixer</button>
+            <button class="btn" id="bkPng">⬇ Xuất PNG</button>
+          </div>
+          <h3>Batch nhiều cặp high/low</h3>
+          <div class="btnrow">
+            <button class="btn" id="bkBatchAdd">+ Thêm cặp hiện tại vào batch</button>
+            <button class="btn" id="bkBatchRun">▶ Bake cả batch</button>
+            <button class="btn" id="bkBatchClear">Xóa batch</button>
+          </div>
+          <p class="small" id="bkBatchInfo">Batch trống. High = mesh đang nạp (Boss1 v1), Low = bản decimate tạo trong trang; thuộc tính chuyển từ đỉnh high gần nhất (đại diện cụm) rồi rasterize theo UV của low.</p>
+        </div>
+        <div>
+          <h3>Xem trước map</h3>
+          <canvas class="ws-canvas" id="bkCanvas" width="512" height="512" aria-label="Map đã bake"></canvas>
+          <div id="bkStats"><p class="small">Chưa bake. Bấm Preview Mode để bake thử 256px trước khi bake full.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEXTURE -->
+    <div class="ws-panel" id="ws-texture">
+      <div class="ws-grid">
+        <div>
+          <h3>Texture / Material Lab — Standard Surface <span class="ws-chip real">ÁP THẬT LÊN BOSS1</span></h3>
+          <div class="ws-nodes" aria-label="Node material editor">
+            <div class="ws-node"><h4>Texture / Color</h4>
+              <div class="port"><span>BaseColor</span><i>●</i></div>
+              <div class="port"><span>Normal map</span><i>●</i></div>
+              <div class="port"><span>AO map</span><i>●</i></div></div>
+            <div class="ws-arrow">→</div>
+            <div class="ws-node"><h4>Standard Surface</h4>
+              <div class="port"><span>base_color</span><i id="ndBase">—</i></div>
+              <div class="port"><span>metallic</span><i id="ndMetal">0.00</i></div>
+              <div class="port"><span>roughness</span><i id="ndRough">0.60</i></div>
+              <div class="port"><span>emissive</span><i id="ndEmis">—</i></div></div>
+            <div class="ws-arrow">→</div>
+            <div class="ws-node"><h4>Output</h4>
+              <div class="port"><span>Surface</span><i>●</i></div>
+              <div class="port"><span>Viewport Boss1</span><i>●</i></div></div>
+          </div>
+          <div class="ctl"><label for="mtBase">BaseColor</label><input id="mtBase" type="color" value="#c8a488"><output id="mtBaseOut">#c8a488</output></div>
+          <div class="ctl"><label for="mtMetal">Metallic</label><input id="mtMetal" type="range" min="0" max="1" step="0.01" value="0"><output>0.00</output></div>
+          <div class="ctl"><label for="mtRough">Roughness</label><input id="mtRough" type="range" min="0" max="1" step="0.01" value="0.6"><output>0.60</output></div>
+          <div class="ctl"><label for="mtNormal">Normal</label><input id="mtNormal" type="range" min="0" max="2" step="0.05" value="1"><output>1.00</output></div>
+          <div class="ctl"><label for="mtAo">AO</label><input id="mtAo" type="range" min="0" max="1" step="0.01" value="0.7"><output>0.70</output></div>
+          <div class="ctl"><label for="mtEmis">Emissive</label><input id="mtEmis" type="color" value="#000000"><output id="mtEmisOut">#000000</output></div>
+          <div class="ctl"><label for="mtEmisI">Emissive lực</label><input id="mtEmisI" type="range" min="0" max="2" step="0.05" value="0"><output>0.00</output></div>
+          <div class="btnrow">
+            <button class="btn" data-mt-preset="skin">Preset Da</button>
+            <button class="btn" data-mt-preset="cloth">Preset Vải/lụa</button>
+            <button class="btn" data-mt-preset="armor">Preset Giáp</button>
+            <button class="btn" data-mt-preset="metal">Preset Kim loại</button>
+          </div>
+          <div class="btnrow" style="margin-top:7px">
+            <button class="btn primary" id="mtApply">Áp lên Boss1 (viewport)</button>
+            <button class="btn" id="mtReset">Reset material gốc</button>
+            <button class="btn" id="mtTest">✓ Kiểm thử material</button>
+          </div>
+          <p class="small">Viewport WebGL hiện tại nhận BaseColor thật; Metallic/Roughness/Normal/AO/Emissive hiện ở quả cầu preview và được ghi vào map PBR khi bake.</p>
+        </div>
+        <div>
+          <h3>Preview material</h3>
+          <canvas class="ws-canvas" id="mtCanvas" width="384" height="384" aria-label="Quả cầu preview material"></canvas>
+          <div id="mtStats"><p class="small">Chưa áp material.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOTH -->
+    <div class="ws-panel" id="ws-cloth">
+      <div class="ws-grid">
+        <div>
+          <h3>Cloth Lab — lụa Boss1 <span class="ws-chip sim">MÔ PHỎNG VERLET 2D</span></h3>
+          <canvas class="ws-canvas wide" id="clCanvas" width="640" height="360" aria-label="Mô phỏng vải"></canvas>
+          <div class="ctl"><label for="clWind">Gió</label><input id="clWind" type="range" min="-3" max="3" step="0.1" value="0.6"><output>0.6</output></div>
+          <div class="ctl"><label for="clGrav">Trọng lực</label><input id="clGrav" type="range" min="0" max="20" step="0.5" value="9.8"><output>9.8</output></div>
+          <div class="ctl"><label for="clStiff">Độ cứng vải</label><input id="clStiff" type="range" min="1" max="8" step="1" value="3"><output>3</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="clToggle">▶ Chạy mô phỏng</button>
+            <button class="btn" id="clReset">Reset vải</button>
+            <button class="btn" id="clTest">✓ Kiểm vải xuyên thân/chìm</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo cloth</h3><div id="clStats"><p class="small">Bấm kiểm thử để đo đỉnh lụa trên Boss1 + 1 bước mô phỏng.</p></div></div>
+      </div>
+    </div>
+
+    <!-- RIGGING FACE -->
+    <div class="ws-panel" id="ws-rigging">
+      <div class="ws-grid">
+        <div>
+          <h3>Face Rig — mắt/mày/miệng/hàm <span class="ws-chip sim">MORPH PROCEDURAL</span></h3>
+          <canvas class="ws-canvas" id="fcCanvas" width="384" height="384" aria-label="Sơ đồ face rig"></canvas>
+          <div class="ctl"><label for="fcEye">Mắt (nhắm)</label><input id="fcEye" type="range" min="0" max="1" step="0.01" value="0"><output>0%</output></div>
+          <div class="ctl"><label for="fcBrow">Mày (nhướng)</label><input id="fcBrow" type="range" min="-1" max="1" step="0.01" value="0"><output>0%</output></div>
+          <div class="ctl"><label for="fcMouth">Miệng (cười)</label><input id="fcMouth" type="range" min="-1" max="1" step="0.01" value="0"><output>0%</output></div>
+          <div class="ctl"><label for="fcJaw">Hàm (há)</label><input id="fcJaw" type="range" min="0" max="1" step="0.01" value="0"><output>0%</output></div>
+          <div class="btnrow">
+            <button class="btn" data-fc-pose="blink">Test pose: Nhắm mắt</button>
+            <button class="btn" data-fc-pose="smile">Test pose: Cười</button>
+            <button class="btn" data-fc-pose="jaw">Test pose: Há hàm</button>
+            <button class="btn" data-fc-pose="reset">Reset mặt</button>
+          </div>
+          <h3>Weight paint mặt</h3>
+          <div class="ctl"><label for="fcPaint">Weight</label><input id="fcPaint" type="range" min="0" max="1" step="0.05" value="0.8"><output>0.80</output></div>
+          <div class="btnrow">
+            <button class="btn" id="fcPaintBtn">Paint vùng đầu (đo đỉnh)</button>
+            <button class="btn primary" id="fcTest">✓ Kiểm face + tay/chân sau rig</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo face rig</h3><div id="fcStats"><p class="small">Bấm kiểm thử: eyeballs/teeth theo tên node thật, đỉnh đầu, khoảng cách tay/chân từ rig đang nạp.</p></div></div>
+      </div>
+      <h3 style="margin-top:18px">Rig hiện đại — nâng cấp toàn diện</h3>
+      <div class="ws-grid">
+        <div>
+          <h3>Modular Rig + IK/FK từng chi <span class="ws-chip real">ĐO THẬT TRÊN RIG</span></h3>
+          <div class="ctl"><label for="rgLimb">Chi</label>
+            <select id="rgLimb"><option value="armL">Tay trái</option><option value="armR">Tay phải</option>
+            <option value="legL">Chân trái</option><option value="legR">Chân phải</option></select><output></output></div>
+          <div class="ctl"><label for="rgIkBlend">IK/FK blend</label><input id="rgIkBlend" type="range" min="0" max="1" step="0.05" value="0.75"><output>75% IK</output></div>
+          <div class="ctl"><label for="rgPole">Pole vector</label><input id="rgPole" type="range" min="-90" max="90" step="1" value="20"><output>20°</output></div>
+          <div class="ctl"><label for="rgTwist">Twist bone</label><input id="rgTwist" type="range" min="0" max="1" step="0.05" value="0.5"><output>50%</output></div>
+          <div class="ctl"><label for="rgStretch">Stretchy limb</label><input id="rgStretch" type="range" min="1" max="1.5" step="0.01" value="1.1"><output>1.10×</output></div>
+          <div class="ctl"><label for="rgBend">Gập khuỷu/gối</label><input id="rgBend" type="range" min="0" max="150" step="1" value="120"><output>120°</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rgModTest">✓ Kiểm modular + IK/FK</button>
+            <button class="btn" id="rgCorrective">Corrective blendshape</button>
+          </div>
+          <p class="small">Modular tách Head/Body/Hands/Legs/Face theo xương chủ đạo của từng đỉnh. IK 2 xương giải tích thật từ vị trí khớp rest; volume-preserving giữ thể tích khi stretch; corrective đẩy đỉnh vùng khuỷu/gối khi gập sâu (đo mm, không ghi đè mesh).</p>
+        </div>
+        <div><h3>Bảng đo modular / IK-FK</h3><div id="rgModStats"><p class="small">Bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3>Auto-Rig thế hệ mới <span class="ws-chip real">NHẬN DIỆN TỪ MESH</span>
+          <span class="ws-chip sim">GEODESIC XẤP XỈ</span></h3>
+          <div class="btnrow">
+            <button class="btn primary" id="rgAutoTest">✓ Tự nhận diện khớp + fit tỉ lệ</button>
+            <button class="btn" id="rgSkinTest">✓ Skinning geodesic/bone-heat + weight leak</button>
+            <button class="btn" data-go-panel="universalPanel">Mở Universal Auto-Rigger 9 Phase</button>
+          </div>
+          <p class="small">Nhận diện khớp từ lát cắt mesh (đầu/vai/hông/gối/cổ chân) rồi đối chiếu rig thật, báo khớp lệch và hướng sửa. Fit theo tỉ lệ đo thật cho cao/thấp/béo/lùn và nhận diện 4 chân theo tỉ lệ thân. Weight leak kiểm đỉnh vải/lụa bị weight tay/chân kéo (ví dụ lụa Boss1).</p>
+        </div>
+        <div><h3>Bảng đo auto-rig / skinning</h3><div id="rgAutoStats"><p class="small">Bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3>Finger Rig chi tiết + Face <span class="ws-chip real">ĐO XƯƠNG THẬT</span></h3>
+          <div class="ctl"><label for="rgFingerCurl">Co ngón</label><input id="rgFingerCurl" type="range" min="0" max="1" step="0.05" value="0.4"><output>40%</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rgFingerTest">✓ Kiểm 5 ngón từng đốt + lòng bàn tay</button>
+            <button class="btn" data-fc-pose="blink">Blink</button>
+            <button class="btn" data-fc-pose="jaw">Jaw</button>
+          </div>
+          <p class="small">Đo từng đốt ngón từ node thật trong file (thumb/index/middle/ring/pinky), độ dài đoạn, góc co mô phỏng theo slider, lòng bàn tay từ vị trí hand + gốc ngón.</p>
+        </div>
+        <div><h3>Bảng đo finger rig</h3><div id="rgFingerStats"><p class="small">Bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3>Control Rig <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <div class="ctl"><label for="rgSpace">Space switch</label>
+            <select id="rgSpace"><option value="world">World</option><option value="root">Root</option>
+            <option value="hips">Hips</option></select><output></output></div>
+          <div class="btnrow">
+            <button class="btn" id="rgFkIk">FK/IK switch</button>
+            <button class="btn" id="rgLock">Foot lock + Hand lock</button>
+            <button class="btn" id="rgMirror">Mirror pose (đo đối xứng)</button>
+            <button class="btn" id="rgPoseSave">Lưu pose vào library</button>
+            <button class="btn primary" id="rgBakeConv">Bake IK→FK / FK→IK</button>
+          </div>
+          <p class="small" id="rgPoseInfo">Pose library trống (lưu trong phiên). Bake chuyển đổi giữ nguyên vị trí khớp cuối — đo sai số chuyển đổi.</p>
+        </div>
+        <div><h3>Bảng đo control rig</h3><div id="rgCtrlStats"><p class="small">Bấm một nút control rig.</p></div></div>
+
+        <div>
+          <h3>Retarget hiện đại <span class="ws-chip real">ĐO THẬT</span>
+          <span class="ws-chip sim">FOOT-SLIDE MÔ PHỎNG CHU KỲ</span></h3>
+          <div class="ctl"><label for="rgSpeed">Tốc độ đi</label><input id="rgSpeed" type="range" min="0.4" max="3" step="0.1" value="1.4"><output>1.4 m/s</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rgRetargetTest">✓ Kiểm retarget direction-preserving</button>
+          </div>
+          <p class="small">Direction-preserving giữ hướng đoạn xương; leg-ratio root scaling theo tỉ lệ chân Boss1; phase-by-distance khóa pha bước theo quãng đường chống trượt chân; kiểm foot slide mục tiêu &lt;2 cm/s, loop kín, tay xuyên thân.</p>
+        </div>
+        <div><h3>Bảng đo retarget</h3><div id="rgRetargetStats"><p class="small">Bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3>Animation Rig <span class="ws-chip sim">SECONDARY/JIGGLE PROCEDURAL</span></h3>
+          <canvas class="ws-canvas wide" id="rgGraph" width="640" height="220" aria-label="Graph editor đường cong"></canvas>
+          <div class="ctl"><label for="rgJiggle">Jiggle</label><input id="rgJiggle" type="range" min="0" max="1" step="0.05" value="0.5"><output>50%</output></div>
+          <div class="ctl"><label for="rgWarp">Motion warp</label><input id="rgWarp" type="range" min="0.5" max="2" step="0.05" value="1.2"><output>1.20×</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rgAnimTest">✓ Kiểm secondary/additive/blend tree/graph/warp</button>
+            <button class="btn" data-go-panel="timelinePanel">Mở Timeline + Graph Editor v7</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo animation rig</h3><div id="rgAnimStats"><p class="small">Bấm kiểm thử.</p></div></div>
+      </div>
+    </div>
+
+    <!-- AUTORIG v1.0.3 (theo quy trình video MaxBake) -->
+    <div class="ws-panel" id="ws-autorig103">
+      <h3>AutoRig v1.0.3 — quy trình theo video <span class="ws-chip real">ĐO THẬT TRÊN BOSS1</span>
+        <span class="ws-chip sim">NHÂN VẬT 2 + FACE MORPH: MÔ PHỎNG</span></h3>
+      <p class="small">Panel viết bằng code riêng của V2FUN Engine theo quy trình trong video
+      <a href="https://www.facebook.com/reel/1494504132562679/" target="_blank" rel="noopener">MaxBake v1.0.3 AutoRig của Đoàn Tuấn Anh (@cg.art.anh)</a>:
+      mesh T-pose → tô màu từng bộ phận khi nhận diện → build skeleton → rig mặt nhiều điểm control → paint skin weights.
+      <b>Không phải MaxBake thật</b>, không dùng code của MaxBake, không thêm game; v9 Flutter Scene giữ nguyên ở tab riêng.
+      Segmentation, skeleton và weights đo thật trên Boss1 v1 đang nạp (58 khớp · 10.192 tris khi nạp mẫu mặc định);
+      nhân vật 2 và morph mặt là mô phỏng/procedural, ghi rõ ở từng mục.</p>
+      <div class="btnrow">
+        <button class="btn primary" id="arTestAll">✓ Kiểm thử tất cả AutoRig v1.0.3</button>
+        <button class="btn" data-ws-go="rigging">Mở Rigging / Face Rig cũ</button>
+        <button class="btn" data-ws-go="flutterscene">Mở Flutter Scene (v9)</button>
+      </div>
+      <div id="arAllStats" style="margin-top:8px"><p class="small">Chưa kiểm thử tổng.</p></div>
+
+      <h3 style="margin-top:18px">1 · AutoRig 2 nhân vật liên tiếp</h3>
+      <div class="ar-chars">
+        <div class="ar-char on" id="arChar1">
+          <h4>Nhân vật 1 — mesh nam xám T-pose</h4>
+          <div class="ar-state">Trạng thái: <b id="arState1">Chưa chạy</b> · <span id="arPct1">0%</span></div>
+          <p class="small">Như đầu video: mesh xám, chạy Auto Rig, tô màu từng bộ phận rồi build skeleton.
+          Ở đây đo trên mesh Boss1 thật, hiển thị xám trước khi nhận diện.</p>
+        </div>
+        <div class="ar-char" id="arChar2">
+          <h4>Nhân vật 2 — cậu bé cartoon</h4>
+          <div class="ar-state">Trạng thái: <b id="arState2">Chưa chạy</b> · <span id="arPct2">0%</span></div>
+          <p class="small">Video import tiếp cậu bé tóc nâu, áo trắng, quần xanh rồi lặp lại quy trình.
+          <b>Trang dùng Boss1 làm mẫu thay thế</b> (tô dải màu tóc nâu/áo trắng/quần xanh minh họa procedural),
+          số đo vẫn là của Boss1 — không phải mesh cậu bé thật.</p>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="arRun1">▶ AutoRig nhân vật 1</button>
+        <button class="btn" id="arRun2">▶ AutoRig nhân vật 2</button>
+        <button class="btn primary" id="arRunBoth">▶▶ Chạy cả 2 liên tiếp</button>
+        <button class="btn" id="arReset">Reset 2 nhân vật</button>
+      </div>
+      <div class="ws-grid" style="margin-top:10px">
+        <div>
+          <canvas class="ws-canvas" id="arCanvas" width="560" height="560" aria-label="Viewport AutoRig: segmentation và skeleton trên Boss1"></canvas>
+          <div class="ar-legend" aria-label="Chú thích màu bộ phận">
+            <span><i class="ar-sw" style="background:#e5484d"></i>Torso — đỏ</span>
+            <span><i class="ar-sw" style="background:#f5c542"></i>Arms — vàng</span>
+            <span><i class="ar-sw" style="background:#3e9be9"></i>Legs — xanh dương</span>
+            <span><i class="ar-sw" style="background:#46c26a"></i>Head — xanh lá</span>
+            <span><i class="ar-sw" style="background:#8fa6c4"></i>Khác/vải — xám</span>
+          </div>
+          <div class="ar-dialog" role="status" aria-live="polite">
+            <h4>Auto Rig: character in parts · <span id="arDlgPct">0%</span></h4>
+            <div class="ar-bar"><i id="arBar"></i></div>
+            <ol class="ar-log" id="arLog"><li>Chờ chạy AutoRig…</li></ol>
+          </div>
+        </div>
+        <div>
+          <h3>Bảng đo segmentation + skeleton</h3>
+          <div id="arStats"><p class="small">Bấm chạy nhân vật 1, nhân vật 2, hoặc cả 2 liên tiếp.
+          Phân loại từng đỉnh theo xương chủ đạo trong skin weights thật của Boss1.</p></div>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn" id="arSegTest">✓ Kiểm segmentation</button>
+            <button class="btn" id="arSkelTest">✓ Kiểm skeleton + khớp sai vị trí</button>
+          </div>
+          <p class="small"><span class="ws-chip real">CHẠY THẬT</span> Đếm đỉnh/tri theo bộ phận từ weights,
+          dựng đường xương từ rest pose thật, kiểm khớp nằm ngoài vùng đỉnh của nó / xương dài 0 / lệch đối xứng.
+          <span class="ws-chip sim">MÔ PHỎNG</span> Thứ tự hiện màu theo thời gian và dải màu nhân vật 2.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px">2 · Face Rig chi tiết — điểm control kéo được</h3>
+      <div class="ws-grid">
+        <div>
+          <canvas class="ws-canvas ar-touch" id="arFaceCanvas" width="480" height="480" aria-label="Face rig: kéo các điểm control quanh mắt mày mũi miệng hàm"></canvas>
+          <div class="ar-legend">
+            <span><i class="ar-sw" style="background:#ffc38a"></i>Mày</span>
+            <span><i class="ar-sw" style="background:#35e0d4"></i>Mắt</span>
+            <span><i class="ar-sw" style="background:#8b5cf6"></i>Mũi</span>
+            <span><i class="ar-sw" style="background:#ff5da2"></i>Miệng</span>
+            <span><i class="ar-sw" style="background:#46c26a"></i>Hàm</span>
+            <span><i class="ar-sw" style="background:#3e9be9"></i>Má</span>
+          </div>
+          <div class="btnrow">
+            <button class="btn" data-ar-face="blink">Test: Nhắm mắt</button>
+            <button class="btn" data-ar-face="brow">Test: Nhíu mày</button>
+            <button class="btn" data-ar-face="mouth">Test: Mở miệng</button>
+            <button class="btn" data-ar-face="jaw">Test: Hàm</button>
+            <button class="btn" data-ar-face="reset">Reset mặt</button>
+            <button class="btn primary" id="arFaceTest">✓ Kiểm face rig</button>
+          </div>
+          <p class="small">Chạm/kéo trực tiếp từng điểm control trên canvas (điện thoại kéo được).
+          Điểm đang chọn: <b id="arFaceSel">chưa chọn</b>.</p>
+        </div>
+        <div>
+          <h3>Bảng đo face rig</h3>
+          <div id="arFaceStats"><p class="small">Bấm một test biểu cảm hoặc kéo điểm control.</p></div>
+          <p class="small"><span class="ws-chip sim">MORPH PROCEDURAL</span> Điểm control và biểu cảm là sơ đồ
+          procedural để test như trong video; Boss1 không kèm blendshape mặt riêng nên không ghi đè mesh.
+          Số đỉnh vùng đầu và chiều cao đầu đo thật từ mesh.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px">3 · Skin Weights Lab — brush + heatmap + influences</h3>
+      <div class="ws-grid">
+        <div>
+          <canvas class="ws-canvas ar-touch" id="arWeightCanvas" width="520" height="520" aria-label="Heatmap skin weight: chạm kéo để paint brush"></canvas>
+          <div class="ar-legend">
+            <span><i class="ar-sw" style="background:#1d3fae"></i>0</span>
+            <span><i class="ar-sw" style="background:#1fae8a"></i>0,25</span>
+            <span><i class="ar-sw" style="background:#f5c542"></i>0,5</span>
+            <span><i class="ar-sw" style="background:#f07f2e"></i>0,75</span>
+            <span><i class="ar-sw" style="background:#e5484d"></i>1,0</span>
+          </div>
+          <div class="ctl"><label for="arBone">Influence</label>
+            <select id="arBone"><option value="">Đang chờ Boss1…</option></select><output></output></div>
+          <div class="ar-influences" id="arInfluences" aria-label="Influences mạnh nhất"></div>
+          <div class="ctl"><label for="arBrushMode">Brush</label>
+            <select id="arBrushMode">
+              <option value="add">Add — cộng weight</option>
+              <option value="subtract">Subtract — trừ weight</option>
+              <option value="smooth">Smooth — mượt theo đỉnh kề</option>
+              <option value="blur">Blur — khuếch tán 2 vòng</option>
+            </select><output></output></div>
+          <div class="ctl"><label for="arBrushR">Bán kính</label>
+            <input id="arBrushR" type="range" min="10" max="120" step="2" value="46"><output>46 px</output></div>
+          <div class="ctl"><label for="arBrushS">Cường độ</label>
+            <input id="arBrushS" type="range" min="0.05" max="1" step="0.05" value="0.35"><output>0.35</output></div>
+          <div class="ctl"><label for="arRegion">Heatmap</label>
+            <select id="arRegion">
+              <option value="body">Toàn thân</option>
+              <option value="face">Mặt (zoom vùng đầu)</option>
+            </select><output></output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="arWeightTest">✓ Kiểm weights + leak + max 4</button>
+            <button class="btn" id="arNormalize">Normalize weights</button>
+            <button class="btn" id="arWeightReset">Reset weights (bản sao)</button>
+          </div>
+          <p class="small">Chạm/kéo trên heatmap để paint. Brush sửa <b>bản sao weights trong phiên</b>,
+          không ghi đè weights gốc của Boss1; Add/Subtract cố ý chưa normalize để nút Normalize đo được sai số.</p>
+        </div>
+        <div>
+          <h3>Bảng đo skin weights</h3>
+          <div id="arWeightStats"><p class="small">Chọn influence rồi bấm kiểm weights, hoặc paint trực tiếp trên heatmap.</p></div>
+          <p class="small"><span class="ws-chip real">CHẠY THẬT</span> Heatmap, brush, normalize, weight leak
+          và đếm influences/đỉnh tính trực tiếp trên weights thật của Boss1 (bản sao khi paint).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMATION -->
+    <div class="ws-panel" id="ws-animation">
+      <div class="ws-grid">
+        <div>
+          <h3>Animation workspace <span class="ws-chip real">NỐI PANEL V7</span></h3>
+          <p class="small">Timeline 7 track, 8 clip procedural, Universal Auto-Rigger 9 phase, MoCap và CMU giữ nguyên ở các panel v7. Tab này là lối vào nhanh + đo clip trong file đang nạp.</p>
+          <div class="btnrow">
+            <button class="btn primary" data-go-panel="timelinePanel">Mở 3D Animation Studio</button>
+            <button class="btn" data-go-panel="universalPanel">Mở Universal Auto-Rigger 9 Phase</button>
+            <button class="btn" data-go-panel="mocapPanel">Mở AI MoCap</button>
+            <button class="btn" data-go-panel="cmuPanel">Mở CMU Library</button>
+            <button class="btn" id="anTest">✓ Đo clip trong file</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo animation</h3><div id="anStats"><p class="small">Bấm Đo clip trong file.</p></div></div>
+      </div>
+    </div>
+
+    <!-- GAME MODE -->
+    <div class="ws-panel" id="ws-game">
+      <div class="ws-grid">
+        <div>
+          <h3>Game Mode — chơi thử trong map <span class="ws-chip real">CHƠI THẬT</span></h3>
+          <canvas class="ws-canvas wide" id="gmCanvas" width="640" height="360" aria-label="Game Mode"></canvas>
+          <div class="ws-pad" aria-label="Nút chạm điều khiển">
+            <span></span><button data-gm-key="up" aria-label="Lên">▲</button><span></span>
+            <button data-gm-key="left" aria-label="Trái">◀</button>
+            <button data-gm-key="jump" aria-label="Nhảy/Chạy">●</button>
+            <button data-gm-key="right" aria-label="Phải">▶</button>
+            <span></span><button data-gm-key="down" aria-label="Xuống">▼</button><span></span>
+          </div>
+          <div class="btnrow">
+            <button class="btn primary" id="gmToggle">▶ Vào Game Mode</button>
+            <button class="btn" id="gmReset">Reset vị trí</button>
+            <button class="btn" id="gmTest">✓ Kiểm thử game/FPS/va chạm</button>
+          </div>
+          <p class="small">WASD / phím mũi tên trên bàn phím, nút chạm trên điện thoại. Nút ● = chạy nhanh. Va chạm với hộp trong map được đếm thật.</p>
+        </div>
+        <div><h3>Bảng đo Game Mode</h3><div id="gmStats"><p class="small">Chưa vào game.</p></div></div>
+      </div>
+    </div>
+
+    <!-- RENDER -->
+    <div class="ws-panel" id="ws-render">
+      <div class="ws-grid">
+        <div>
+          <h3>Render Lab <span class="ws-chip sim">RASTERIZER RIÊNG + HDRI GRADIENT</span></h3>
+          <div class="ctl"><label for="rdPreset">Preset</label>
+            <select id="rdPreset"><option value="studio">Studio</option><option value="sky">HDRI Trời</option>
+            <option value="sunset">HDRI Hoàng hôn</option><option value="night">HDRI Đêm</option></select><output></output></div>
+          <div class="ctl"><label for="rdTone">Tone mapping</label>
+            <select id="rdTone"><option value="aces">ACES</option><option value="reinhard">Reinhard</option>
+            <option value="none">Không</option></select><output></output></div>
+          <div class="ctl"><label for="rdShadow">Shadow</label>
+            <select id="rdShadow"><option value="on">Bật bóng đổ sàn</option><option value="off">Tắt</option></select><output></output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="rdRender">Render preview</button>
+            <button class="btn" id="rd4k">⬇ Chụp PNG 4K (3840×2160)</button>
+            <button class="btn" id="rdTest">✓ Kiểm thử render</button>
+          </div>
+          <p class="small">Render Lab vẽ mesh thật bằng rasterizer của trang (sắp xếp theo độ sâu + shading theo normal). HDRI là gradient môi trường procedural, không phải file HDRI thật. Viewport chính vẫn là WebGL ở phía trên.</p>
+        </div>
+        <div>
+          <h3>Preview render</h3>
+          <canvas class="ws-canvas wide" id="rdCanvas" width="640" height="360" aria-label="Preview render"></canvas>
+          <div id="rdStats"><p class="small">Chưa render.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLUTTER SCENE -->
+    <div class="ws-panel" id="ws-flutterscene">
+      <div class="ws-grid">
+        <div class="full">
+          <h3>Flutter Scene — engine 3D trên Flutter GPU / Impeller
+            <span class="ws-chip real">SCENE GRAPH + .FSCENE CHẠY THẬT</span>
+            <span class="ws-chip sim">PBR/PHYSICS/AUDIO MÔ PHỎNG</span>
+            <span class="ws-chip wait">DART CẦN FLUTTER SDK</span></h3>
+          <p class="small">Theo <a href="https://github.com/bdero/flutter_scene" target="_blank" rel="noopener">github.com/bdero/flutter_scene</a>
+          — engine 3D hoàn chỉnh trên Flutter GPU/Impeller: glTF, skeletal animation, PBR, physics Rapier/box3d,
+          audio, scene editor + MCP, chạy cả web qua WebGL2. Tác giả là người viết Flutter GPU, cựu team Flutter core.
+          MIT, ~1.055 sao. Panel này dựng scene Boss1 theo đúng cấu trúc đó ngay trong trình duyệt và xuất code Dart
+          flutter_scene thật để chạy bằng Flutter SDK ngoài trình duyệt. Không thêm game/template game nào.</p>
+          <div class="btnrow">
+            <button class="btn primary" id="fsTestAll">✓ Kiểm thử tất cả Flutter Scene</button>
+            <button class="btn" data-go-panel="flutterPanel">Mở panel Flutter 3D Controller</button>
+          </div>
+          <div id="fsAllStats"><p class="small">Chưa kiểm thử. Mỗi mục dưới đây có bảng đo trên Boss1 đang nạp và nút kiểm thử riêng.</p></div>
+        </div>
+
+        <div>
+          <h3>Scene graph + Scene editor <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <ul class="fs-tree" id="fsTree" aria-label="Scene graph"></ul>
+          <p class="small">Chạm node để chọn. Kéo/thả node con của scene để đổi thứ tự (trên điện thoại dùng nút ↑ ↓).
+          Slider dưới đây sửa transform của node đang chọn và vẽ lại preview ngay.</p>
+          <div class="ctl"><label for="fsPosX">Node X</label><input id="fsPosX" type="range" min="-2" max="2" step="0.05" value="0"><output>0.00 m</output></div>
+          <div class="ctl"><label for="fsPosY">Node Y</label><input id="fsPosY" type="range" min="-1" max="3" step="0.05" value="0"><output>0.00 m</output></div>
+          <div class="ctl"><label for="fsPosZ">Node Z</label><input id="fsPosZ" type="range" min="-3" max="3" step="0.05" value="0"><output>0.00 m</output></div>
+          <div class="ctl"><label for="fsRotY">Xoay Y</label><input id="fsRotY" type="range" min="-180" max="180" step="1" value="0"><output>0°</output></div>
+          <div class="ctl"><label for="fsScale">Scale</label><input id="fsScale" type="range" min="0.2" max="2.5" step="0.05" value="1"><output>1.00×</output></div>
+          <div class="btnrow">
+            <button class="btn" id="fsNodeReset">Reset transform node</button>
+            <button class="btn primary" id="fsGraphTest">✓ Kiểm scene graph / editor</button>
+          </div>
+        </div>
+        <div>
+          <h3>Preview scene (Boss1 thật)</h3>
+          <canvas class="ws-canvas wide" id="fsCanvas" width="640" height="400" aria-label="Preview Flutter Scene"></canvas>
+          <div id="fsGraphStats"><p class="small">Bấm kiểm thử để đo scene graph trên Boss1.</p></div>
+        </div>
+
+        <div>
+          <h3 class="fs-sub">PBR lighting <span class="ws-chip sim">SHADING MÔ PHỎNG TRÊN MESH THẬT</span></h3>
+          <div class="ctl"><label for="fsBase">BaseColor</label><input id="fsBase" type="color" value="#c8a488"><output id="fsBaseOut">#c8a488</output></div>
+          <div class="ctl"><label for="fsMetal">Metallic</label><input id="fsMetal" type="range" min="0" max="1" step="0.01" value="0.1"><output>0.10</output></div>
+          <div class="ctl"><label for="fsRough">Roughness</label><input id="fsRough" type="range" min="0.03" max="1" step="0.01" value="0.55"><output>0.55</output></div>
+          <div class="ctl"><label for="fsIbl">IBL / môi trường</label><input id="fsIbl" type="range" min="0" max="2" step="0.05" value="0.7"><output>0.70</output></div>
+          <div class="ctl"><label for="fsHdri">HDRI</label>
+            <select id="fsHdri"><option value="studio">Studio (gradient)</option>
+            <option value="sky">Trời (gradient)</option><option value="sunset">Hoàng hôn (gradient)</option>
+            <option value="night">Đêm (gradient)</option></select><output></output></div>
+          <div class="ctl"><label for="fsTone">Tone mapping</label>
+            <select id="fsTone"><option value="aces">ACES</option>
+            <option value="reinhard">Reinhard</option><option value="none">Không</option></select><output></output></div>
+          <div class="ctl"><label for="fsExposure">Exposure</label><input id="fsExposure" type="range" min="0.2" max="2.5" step="0.05" value="1"><output>1.00</output></div>
+          <div class="btnrow">
+            <button class="btn" id="fsShadow" aria-pressed="true">Shadow: bật</button>
+            <button class="btn primary" id="fsPbrTest">✓ Kiểm PBR</button>
+          </div>
+          <p class="small">Preview tô shading PBR xấp xỉ (diffuse + specular GGX rút gọn + IBL gradient) trên mesh Boss1 thật.
+          HDRI là gradient procedural, không phải file HDRI thật. Trong app Flutter, flutter_scene render PBR thật trên Flutter GPU/Impeller (web: WebGL2).</p>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo PBR</h3><div id="fsPbrStats"><p class="small">Bấm Kiểm PBR.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Skeletal animation Boss1 <span class="ws-chip real">PHÁT THẬT Ở VIEWPORT</span></h3>
+          <div class="ctl"><label for="fsClip">Clip</label>
+            <select id="fsClip">
+              <option value="idle">Idle</option><option value="walk">Walk</option>
+              <option value="run" selected>Run</option><option value="jump">Jump</option>
+              <option value="combat">Combat Combo</option><option value="dance">Dance</option>
+              <option value="kick">High Kick</option><option value="sneak">Sneak</option>
+              <option value="mocap">AI MoCap (clip MoCap)</option>
+            </select><output></output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="fsClipPlay">▶ Phát clip ở viewport chính</button>
+            <button class="btn" id="fsAnimTest">✓ Kiểm skeletal animation</button>
+          </div>
+          <p class="small">8 clip có sẵn + clip MoCap của engine, retarget lên rig Boss1 đang nạp và phát thật ở viewport phía trên.
+          Khi xuất Dart, clip được phát bằng AnimationPlayer của flutter_scene trên file glTF.</p>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo animation</h3><div id="fsAnimStats"><p class="small">Bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Physics kiểu Rapier (WASM) <span class="ws-chip sim">MÔ PHỎNG JS</span></h3>
+          <div class="ctl"><label for="fsGravity">Trọng lực</label><input id="fsGravity" type="range" min="1" max="25" step="0.1" value="9.8"><output>9.8 m/s²</output></div>
+          <div class="ctl"><label for="fsDrop">Độ cao thả</label><input id="fsDrop" type="range" min="0.2" max="4" step="0.1" value="1.5"><output>1.5 m</output></div>
+          <div class="ctl"><label for="fsRestitution">Nảy (restitution)</label><input id="fsRestitution" type="range" min="0" max="0.9" step="0.05" value="0.25"><output>0.25</output></div>
+          <div class="btnrow">
+            <button class="btn primary" id="fsPhysTest">▶ Thả Boss1 — kiểm va chạm mặt đất + chân chạm đất</button>
+          </div>
+          <p class="small">Mô phỏng capsule rơi tự do + va chạm mặt phẳng đất chạy thật bằng JS trong trình duyệt (kiểu Rapier WASM),
+          chưa phải Rapier/box3d thật. Trong app Flutter cần gắn physics Rapier/box3d ngoài trình duyệt.</p>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo physics</h3><div id="fsPhysStats"><p class="small">Bấm thả Boss1.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Audio SoLoud <span class="ws-chip sim">ÂM TỔNG HỢP WEBAUDIO</span></h3>
+          <div class="ctl"><label for="fsVolume">Âm lượng</label><input id="fsVolume" type="range" min="0" max="1" step="0.05" value="0.7"><output>70%</output></div>
+          <div class="btnrow">
+            <button class="btn" id="fsAudioToggle" aria-pressed="false">Audio: tắt</button>
+            <button class="btn" id="fsStep">🔊 Âm bước chân</button>
+            <button class="btn" id="fsStrike">🔊 Âm đòn đánh</button>
+            <button class="btn primary" id="fsAudioTest">✓ Kiểm audio</button>
+          </div>
+          <p class="small">Âm bước chân/đòn đánh tổng hợp bằng WebAudio, phát thật trong trình duyệt khi bật Audio.
+          Trong app Flutter, SoLoud phát file âm thanh thật ngoài trình duyệt.</p>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo audio</h3><div id="fsAudioStats"><p class="small">Bật Audio rồi bấm kiểm thử.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">.fscene format <span class="ws-chip real">XUẤT / NHẬP THẬT</span></h3>
+          <div class="btnrow">
+            <button class="btn primary" id="fsExport">⬇ Xuất scene .fscene</button>
+            <button class="btn" id="fsImportBtn">⬆ Nhập file .fscene</button>
+            <input id="fsImport" type="file" accept=".fscene,.json,application/json" hidden>
+            <button class="btn" id="fsFsceneTest">✓ Kiểm round-trip .fscene</button>
+          </div>
+          <p class="small">File .fscene là JSON chứa scene graph, transform, material PBR, clip, physics và audio của scene hiện tại.
+          Nhập lại file sẽ áp đúng các giá trị đó lên panel và preview.</p>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo .fscene</h3><div id="fsFsceneStats"><p class="small">Bấm kiểm round-trip.</p></div></div>
+
+        <div class="full">
+          <h3 class="fs-sub">Xuất code Dart flutter_scene <span class="ws-chip wait">CẦN FLUTTER SDK THẬT</span></h3>
+          <p class="small">Cần <b>Flutter master channel</b> và bật native assets:
+          <span class="mono">flutter channel master</span> · <span class="mono">flutter config --enable-native-assets</span>.
+          Đặt file Boss1 tại <span class="mono">assets/models/boss1.glb</span> (xuất GLB ở panel Import / Export).
+          Code sinh từ trạng thái scene hiện tại (clip, camera, material) — chưa biên dịch trong trình duyệt;
+          đối chiếu example của <a href="https://github.com/bdero/flutter_scene" target="_blank" rel="noopener">repo flutter_scene</a>
+          nếu API đổi theo phiên bản.</p>
+          <div class="code-tabs" role="group" aria-label="File Dart">
+            <button class="btn primary" data-fs-code="pubspec">pubspec.yaml</button>
+            <button class="btn" data-fs-code="main">main.dart</button>
+            <button class="btn" data-fs-code="scene">scene.dart</button>
+          </div>
+          <pre class="code fs-code" id="fsCode"></pre>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn" id="fsCopy">⧉ Copy file đang xem</button>
+            <button class="btn primary" id="fsDownload">⬇ Tải file đang xem</button>
+            <button class="btn" id="fsDartTest">✓ Kiểm code Dart sinh ra</button>
+          </div>
+          <div id="fsDartStats"><p class="small">Bấm kiểm code Dart.</p></div>
+        </div>
+
+        <div>
+          <h3 class="fs-sub">MCP server <span class="ws-chip wait">ĐANG CHUẨN BỊ — CHƯA KẾT NỐI</span></h3>
+          <p class="small"><b>MCP server của scene editor đang chuẩn bị — trang chưa kết nối được MCP.</b>
+          Nút dưới đây chỉ kiểm tra điều kiện trình duyệt, không giả vờ đã kết nối. Khi có MCP server riêng chạy ngoài
+          trình duyệt, AI mới gọi được công cụ sửa scene.</p>
+          <div class="btnrow"><button class="btn primary" id="fsMcpCheck">Kiểm tra điều kiện MCP</button></div>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo MCP</h3><div id="fsMcpStats"><p class="small">Chưa kiểm tra.</p></div></div>
+
+        <div class="full">
+          <h3 class="fs-sub">Flutter hiện đại — GPU/Impeller · modern stack · multi-platform · Performance Lab</h3>
+          <p class="small">Mở rộng theo công nghệ Flutter mới nhất, vẫn không viết game vào engine.
+          Mục nào chạy thật trong trình duyệt, mục nào cần Flutter SDK thật đều ghi rõ ở từng bảng đo.</p>
+        </div>
+
+        <div>
+          <h3>Flutter GPU / Impeller <span class="ws-chip real">ĐO TRÌNH DUYỆT THẬT</span>
+          <span class="ws-chip wait">IMPELLER CẦN FLUTTER SDK</span></h3>
+          <div class="ws-nodes" aria-label="Render pipeline">
+            <div class="ws-node"><h4>Scene / glTF</h4>
+              <div class="port"><span>Boss1 mesh + skin</span><i>●</i></div>
+              <div class="port"><span>Skeletal animation</span><i>●</i></div></div>
+            <div class="ws-arrow">→</div>
+            <div class="ws-node"><h4>Flutter GPU</h4>
+              <div class="port"><span>Low-level GPU API</span><i>●</i></div>
+              <div class="port"><span>Shader / pipeline</span><i>●</i></div></div>
+            <div class="ws-arrow">→</div>
+            <div class="ws-node"><h4>Impeller</h4>
+              <div class="port"><span>Renderer mặc định</span><i>●</i></div>
+              <div class="port"><span>Web: WebGL2</span><i>●</i></div></div>
+          </div>
+          <div class="ctl"><label for="fmBackend">Backend</label>
+            <select id="fmBackend">
+              <option value="impeller">Impeller (mặc định mobile/desktop)</option>
+              <option value="gpu">Flutter GPU (low-level API)</option>
+              <option value="webgl2">WebGL2 (web)</option>
+              <option value="skia">Skia (legacy)</option>
+            </select><output></output></div>
+          <p class="small" id="fmBackendInfo"></p>
+          <ul class="ws-checks">
+            <li><b>Impeller vs Skia:</b> Impeller biên dịch shader trước (AOT), tránh giật do biên dịch shader lúc chạy (shader compilation jank) mà Skia gặp; Skia là renderer cũ, nay chỉ còn vai trò legacy/fallback.</li>
+            <li><b>Flutter GPU:</b> API GPU cấp thấp để flutter_scene tự dựng pipeline 3D (PBR, shadow, skeletal) trên Impeller; trên web, flutter_scene chạy qua WebGL2.</li>
+          </ul>
+          <div class="btnrow"><button class="btn primary" id="fmGpuTest">✓ Đo FPS/GPU trên Boss1</button></div>
+        </div>
+        <div><h3>Bảng đo GPU/Impeller</h3><div id="fmGpuStats"><p class="small">Bấm đo FPS/GPU.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">flutter_3d_controller v2.3.0 <span class="ws-chip real">PANEL ĐÃ NÂNG CẤP</span></h3>
+          <p class="small">Panel Flutter 3D Controller phía trên nay có đủ: GLB/GLTF/OBJ/FBX, gesture interceptor mobile,
+          camera zoom/theta/phi, texture bật/tắt, tốc độ animation, play/pause/rotate, getAvailableAnimations —
+          và Dart sinh tự động ghi các giá trị đó vào code v2.3.0.</p>
+          <div class="btnrow">
+            <button class="btn" data-go-panel="flutterPanel">Mở panel flutter_3d_controller</button>
+            <button class="btn primary" id="fmCtrlTest">✓ Kiểm cấu hình controller</button>
+          </div>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo controller</h3><div id="fmCtrlStats"><p class="small">Bấm kiểm cấu hình.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Flutter modern stack <span class="ws-chip real">SINH CODE THẬT</span>
+          <span class="ws-chip wait">CHẠY CẦN FLUTTER SDK</span></h3>
+          <div class="ctl"><label for="fmState">State management</label>
+            <select id="fmState"><option value="riverpod">Riverpod</option>
+            <option value="bloc">BLoC</option></select><output></output></div>
+          <div class="tglrow" aria-label="Modern stack">
+            <button class="btn" id="fmMaterial3" aria-pressed="true">Material 3</button>
+            <button class="btn" id="fmRouter" aria-pressed="true">go_router</button>
+            <button class="btn" id="fmNativeAssets" aria-pressed="true">Native assets</button>
+            <button class="btn" id="fmWasm" aria-pressed="true">WASM (web)</button>
+            <button class="btn" id="fmPwa" aria-pressed="true">PWA / offline</button>
+          </div>
+          <ul class="ws-checks">
+            <li><b>Dart 3 + Material 3:</b> records/patterns, theme Material 3 cho UI engine.</li>
+            <li><b>Hot reload:</b> chạy <span class="mono">flutter run</span> rồi sửa Dart và bấm <span class="mono">r</span> (hot reload) / <span class="mono">R</span> (hot restart) trong terminal, hoặc nút Hot Reload trong IDE — cần Flutter SDK ngoài trình duyệt.</li>
+            <li><b>WASM + PWA:</b> web build WASM cho hiệu năng, service worker cache asset để chạy offline sau lần tải đầu.</li>
+          </ul>
+          <div class="btnrow">
+            <button class="btn primary" id="fmStackTest">✓ Kiểm modern stack + sinh snippet</button>
+            <button class="btn" id="fmStackDownload">⬇ Tải snippet pubspec + main</button>
+          </div>
+        </div>
+        <div><h3 class="fs-sub">Snippet modern stack</h3>
+          <pre class="code fs-code" id="fmStackCode"></pre>
+          <div id="fmStackStats"><p class="small">Bấm kiểm modern stack.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Multi-platform export <span class="ws-chip real">SINH PROJECT THẬT</span>
+          <span class="ws-chip wait">BUILD CẦN FLUTTER SDK</span></h3>
+          <div class="tglrow" aria-label="Nền tảng đích">
+            <button class="btn" data-fm-platform="Android" aria-pressed="true">Android</button>
+            <button class="btn" data-fm-platform="iOS" aria-pressed="true">iOS</button>
+            <button class="btn" data-fm-platform="Web" aria-pressed="true">Web</button>
+            <button class="btn" data-fm-platform="macOS" aria-pressed="false">macOS</button>
+            <button class="btn" data-fm-platform="Windows" aria-pressed="false">Windows</button>
+            <button class="btn" data-fm-platform="Linux" aria-pressed="false">Linux</button>
+          </div>
+          <p class="small">Project gồm pubspec.yaml, main.dart, lib/scene/scene.dart, assets/models/boss1.glb và README theo nền tảng đã chọn.
+          Web chạy được ngay trong trình duyệt (WebGL2/WASM); Android/iOS/desktop cần Flutter SDK thật để build.</p>
+          <div class="btnrow">
+            <button class="btn primary" id="fmProjectDownload">⬇ Tải bundle project Flutter</button>
+            <a class="btn" id="boss1GlbDownload" href="#" download="boss1.glb">⬇ Tải assets/boss1.glb</a>
+            <button class="btn" id="fmProjectTest">✓ Kiểm project đa nền tảng</button>
+          </div>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo multi-platform</h3><div id="fmProjectStats"><p class="small">Bấm kiểm project.</p></div></div>
+
+        <div>
+          <h3 class="fs-sub">Performance Lab Flutter <span class="ws-chip real">ĐO THẬT TRÊN BOSS1</span></h3>
+          <p class="small">Đo FPS preview, draw call ước lượng, tris, bộ nhớ texture/buffer, thời gian biên dịch shader WebGL thật,
+          và gợi ý tối ưu kiểu flutter_scene: meshopt, KTX2, quaternion 16-bit, WebP.</p>
+          <div class="btnrow"><button class="btn primary" id="fmPerfTest">✓ Đo hiệu năng Boss1</button></div>
+        </div>
+        <div><h3 class="fs-sub">Bảng đo Performance Lab</h3><div id="fmPerfStats"><p class="small">Bấm đo hiệu năng.</p></div></div>
+      </div>
+    </div>
+
+    <!-- WINDOW -->
+    <div class="ws-panel" id="ws-window">
+      <div class="ws-grid">
+        <div>
+          <h3>Window — bố cục <span class="ws-chip real">CHẠY THẬT</span></h3>
+          <div class="btnrow">
+            <button class="btn" id="wnCompact">Bật/tắt panel gọn</button>
+            <button class="btn" id="wnDocs">Ẩn/hiện Documentation</button>
+            <button class="btn" id="wnPortrait">Viewport dọc</button>
+            <button class="btn" id="wnLandscape">Viewport ngang 16:9</button>
+            <button class="btn" id="wnReset">Reset bố cục</button>
+            <button class="btn primary" id="wnTest">✓ Kiểm thử Window</button>
+          </div>
+        </div>
+        <div><h3>Bảng đo Window</h3><div id="wnStats"><p class="small">Bấm kiểm thử để đo kích thước màn hình/viewport.</p></div></div>
+      </div>
+    </div>
+
+    <!-- HELP + MCP -->
+    <div class="ws-panel" id="ws-help">
+      <div class="ws-grid">
+        <div>
+          <h3>Help</h3>
+          <ul class="ws-checks">
+            <li><b>Bake:</b> chọn map → Preview Mode 256px → Bake full → Leak Fixer nếu hở viền → Xuất PNG.</li>
+            <li><b>Sculpt/Edit:</b> áp trực tiếp lên Boss1 trong viewport; Hoàn tác/Reset để về mesh gốc.</li>
+            <li><b>Game Mode:</b> WASD/mũi tên hoặc nút chạm; ● chạy nhanh.</li>
+            <li><b>Điện thoại:</b> thanh workspace cuộn ngang được; mọi Lab xếp 1 cột.</li>
+          </ul>
+          <div class="btnrow"><button class="btn" data-go-panel="docs">Mở Documentation</button>
+          <button class="btn" data-go-panel="testPanel">Mở Kiểm thử Boss1</button></div>
+        </div>
+        <div>
+          <h3>MCP / AI (ChatGPT · Claude) <span class="ws-chip wait">ĐANG CHUẨN BỊ</span></h3>
+          <p class="small"><b>Kết nối MCP/AI là tính năng đang chuẩn bị — trang chưa kết nối được với ChatGPT/Claude qua MCP.</b>
+          Nút dưới đây chỉ kiểm tra điều kiện trình duyệt (mạng, WebSocket) và hiện hướng dẫn, không giả vờ đã kết nối.</p>
+          <div class="btnrow"><button class="btn primary" id="mcpCheck">Kiểm tra kết nối MCP/AI</button></div>
+          <div id="mcpStats"><p class="small">Chưa kiểm tra.</p></div>
+          <ul class="ws-checks">
+            <li><b>Bước 1:</b> cần 1 MCP server riêng (chạy trên máy/PC của bạn) phơi bày công cụ bake/rig.</li>
+            <li><b>Bước 2:</b> trang tĩnh này không tự mở được cổng server; cần bản server-backed hoặc cầu nối local.</li>
+            <li><b>Bước 3:</b> khi có server, ChatGPT/Claude mới gọi được công cụ; hiện tại dùng các Lab trực tiếp trên trang.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
 <!-- ============ DOCS ============ -->
 <section class="docs" id="docs">
   <h2 style="font-size:26px;margin:10px 0 4px">Engine Modules — toàn bộ hệ thống</h2>
@@ -1203,7 +2112,7 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
 </main>
 <script src="js/00-model-core.js"></script>
 <script src="js/01-app-core.js"></script>
-<script src="assets/boss1-part1.js"></script><script src="assets/boss1-part2.js"></script><script src="assets/boss1-part3.js"></script><script src="assets/boss1-part4.js"></script><script src="assets/boss1-part5.js"></script><script src="assets/boss1-part6.js"></script><script src="js/02-model-ui.js"></script>
+<script src="assets/boss1-part1.js"></script><script src="assets/boss1-part2.js"></script><script src="assets/boss1-part3.js"></script><script src="assets/boss1-part4.js"></script><script src="assets/boss1-part5.js"></script><script src="assets/boss1-part6.js"></script><script>document.getElementById("boss1GlbDownload").href="data:application/octet-stream;base64,"+(window.__BOSS1_B64_PARTS||[]).join("");</script><script src="js/02-model-ui.js"></script>
 <script src="js/03-rig-animation-lab.js"></script>
 <script src="js/04-cmu-flutter-hq.js"></script>
 <script src="js/05-weakness-analysis.js"></script>
@@ -1212,6 +2121,8 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
 <script src="js/07-auto-rigger.js"></script>
 
 <script src="js/08-onnx-tfjs.js"></script>
+
+<script src="js/09-workspace-labs.js"></script>
 
 </body>
 </html>
