@@ -1,9 +1,9 @@
-# V2FUN Engine v2027 — v11
+# V2FUN Engine v2027 — v12
 
 Engine đa nền tảng Flutter / Mobile / Web / PC: rig, animation, game 3D,
-Mixamo, v2fun, video MoCap. Bản v11, chia module từ file export
-`v2fun-engine-v2027.html` (35 MB nguyên khối — base64 Boss1 bị lặp 2 lần
-trong export nên đã dedupe về 1 bản) để đẩy lên GitHub theo đợt nhỏ.
+Mixamo, v2fun, video MoCap. Bản v12, chia module từ file export
+`v2fun-engine-v2027.html` (35,9 MB nguyên khối — base64 Boss1 bị lặp 2 lần
+trong export nên đã dedupe về 1 bản, giống v11) để đẩy lên GitHub theo đợt nhỏ.
 
 ## Mở thử
 
@@ -29,6 +29,15 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
   control, Skin Weights Lab (brush, heatmap, kiểm leak, normalize).
 - **v11 — Sửa lỗi mobile tự cuộn:** mở trang trên mobile không còn bị kéo
   xuống dưới (bảng góc MoCap QA chỉ cuộn trong hộp của nó).
+- **v12 — Retopology + Meshy→Mixamo→v2fun + Auto Gen AI + Python Test Suite
+  + Rig thế hệ mới:** Retopology (decimate 50/25/10%, quad remesh, kiểm
+  topology/Hausdorff, xuất GLB/FBX giảm), pipeline 2 chiều Meshy → Mixamo
+  (mixamorig:*, Neck tổng hợp, Hips 0°, kiểm 17/17·19/19·21/21) → v2fun
+  (Hips root, sửa rest pose chân ~7°, sửa leak vải, BVH CMU31 144f), nút
+  Auto Gen AI (loading % + Hủy) cho mọi tính năng lớn + panel phân tích
+  nhược điểm, Python Character Test Suite (tải test_character.py thật),
+  rig muscle/soft-body/spring, advanced IK, procedural Fish/Snake/Spider/
+  Insect, retarget Mixamo↔UE5↔Unity↔MeshyRig↔v2fun, Rig QA điểm 0–100.
 - Giữ nguyên v7: Universal Auto-Rigger 9 phase, tầng trình duyệt ONNX/TFJS
   offline, viewport X-ray, 8 clip, timeline 7 track, import/export
   GLB/FBX, MoCap QA, Smart Size Optimizer, thư viện CMU.
@@ -50,6 +59,10 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
 - `js/08-onnx-tfjs.js` — tầng trình duyệt ONNX/TFJS
 - `js/09-workspace-labs.js` — Workspace Labs (Bake/Texture/Sculpt/Retopo/
   UV/Cloth/Face/Render) + Flutter Scene + AutoRig v1.0.3
+- `js/10-retopo-convert-core.js` — Retopology + Meshy/Mixamo/v2fun convert core
+- `js/11-convert-ui-autogen.js` — Convert UI + Auto Gen AI framework
+- `js/12-python-test-suite.js` — Python Character Test Suite (bản JS + tải .py thật)
+- `js/13-rig-nextgen.js` — Rig thế hệ mới (muscle/IK/procedural/retarget/QA)
 - `assets/boss1-part1..6.js` — model Boss1 mẫu, base64 chia 6 chunk
   (mỗi chunk ≤ 2,9 MB), JS lúc load ghép lại thành GLB rồi nạp như cũ.
   Link "Tải assets/boss1.glb" trong panel Flutter được JS gán lại từ

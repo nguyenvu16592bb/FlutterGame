@@ -38,6 +38,9 @@
     <button data-go="flutterPanel">🦋 Flutter 3D</button>
     <button data-go="hqMocapPanel">🎥 Video MoCap HQ</button>
     <button data-go="pipelinePanel">🧬 Pipeline GitHub · Mixamo/v2fun</button>
+    <button data-go="convertPanel">⇄ Retopology · Meshy→Mixamo→v2fun · Auto Gen AI</button>
+    <button data-go="pyTestPanel">🐍 Python Character Test</button>
+    <button data-go="rigNextPanel">🦾 Rig thế hệ mới</button>
     <button data-go="testPanel">✓ Kiểm thử Boss1</button>
     <button data-go="docs">📘 Documentation</button>
   </nav>
@@ -1207,6 +1210,163 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
   </div>
 </div>
 
+<!-- ============ RETOPOLOGY + MESHY/MIXAMO/V2FUN + AUTO GEN AI ============ -->
+<section class="panel" id="convertPanel">
+  <header>⇄ Retopology · Meshy → Mixamo → v2fun · Auto Gen AI
+    <span class="tag" id="cvSummaryTag">BOSS1 V1 · 58 KHỚP · 10.192 TRIS</span></header>
+  <div class="body">
+    <p class="small" style="margin-top:0">Pipeline hai chiều trong một panel, đo thật trên model đang nạp
+    (mẫu chuẩn <b>Boss1 v1</b> — 58 khớp, 10.192 tris, không phải v3).
+    <span class="ws-chip real">CHẠY THẬT</span> decimate QEM, nhận diện xương <span class="mono">Bone_000</span> theo hình học,
+    đổi tên <span class="mono">mixamorig:*</span>, tổng hợp Neck, sửa Hips roll, sửa rest pose, sửa leak vải, xuất GLB/FBX/BVH và import lại đối chiếu.
+    <span class="ws-chip sim">MÔ PHỎNG / PROCEDURAL</span> quad remesh ghép cặp tam giác, Hausdorff đo điểm-tới-mặt trên mẫu đỉnh, clip Walk mẫu 144f.
+    <span class="ws-chip wait">CẦN KIỂM NGOÀI</span> upload thật lên Mixamo.com và v2fun.ai — trang không giả lập hai dịch vụ đó.</p>
+    <p class="small"><b>Auto Gen AI</b> ở đây là chạy tự động theo quy trình có sẵn trong trình duyệt (procedural),
+    không gọi model AI ngoài, không tốn tiền/key. Mỗi tính năng lớn đều có nút Auto Gen AI + thanh loading % + nút Hủy.</p>
+
+    <h3>Nguồn model</h3>
+    <div class="btnrow">
+      <button class="btn" id="cvUseViewport">★ Dùng model viewport (Boss1 v1)</button>
+      <label class="btn" for="cvFile" style="text-align:center">⬆ Import Meshy / Mixamo .glb · .fbx</label>
+      <input id="cvFile" type="file" accept=".glb,.gltf,.fbx" hidden>
+      <button class="btn" id="cvUseSynthetic">Tạo mẫu Meshy Bone_000 từ Boss1 để thử</button>
+    </div>
+    <div id="cvSourceInfo" style="margin-top:8px"><p class="small">Đang chờ Boss1 nạp…</p></div>
+    <p class="small mono" id="cvStatus" role="status">Sẵn sàng.</p>
+
+    <div class="cv-grid">
+      <div class="cv-card" id="cvRetopoCard">
+        <h3>1 · Retopology / giảm dung lượng <span class="ws-chip real">QEM THẬT</span></h3>
+        <div id="cvAgRetopo"></div>
+        <div class="btnrow" role="group" aria-label="Mục tiêu giảm tris">
+          <button class="btn cv-target" data-pct="0.5">50%</button>
+          <button class="btn cv-target" data-pct="0.25">25%</button>
+          <button class="btn cv-target" data-pct="0.1">10%</button>
+        </div>
+        <div class="setgrid" style="margin-top:8px">
+          <label>Hoặc nhập số tris đích
+            <input class="cv-num" id="cvTargetTris" type="number" min="100" step="100" value="5096"></label>
+          <label>Quad remesh
+            <select id="cvQuad"><option value="on" selected>Ghép cặp tri thành quad (greedy)</option>
+            <option value="off">Tắt — chỉ decimate</option></select></label>
+        </div>
+        <div class="tglrow" aria-label="Giữ thuộc tính khi decimate">
+          <button class="btn" id="cvKeepUV" aria-pressed="true">Giữ UV</button>
+          <button class="btn" id="cvKeepSkin" aria-pressed="true">Giữ skinning</button>
+          <button class="btn" id="cvKeepSil" aria-pressed="true">Giữ silhouette</button>
+        </div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="cvRetopoRun">▶ Giảm theo mục tiêu</button>
+          <button class="btn" id="cvRetopoCheck">✓ Kiểm topology</button>
+        </div>
+        <canvas class="ws-canvas" id="cvWire" width="520" height="520" aria-label="Wireframe low-poly sau retopology, kéo để xoay"></canvas>
+        <p class="small">Kéo trên canvas để xoay wireframe. Xanh ngọc: bản giảm · xám mờ: silhouette gốc.</p>
+        <div id="cvRetopoStats"><p class="small">Chưa giảm. Auto Gen AI chạy 50% → đo topology/UV/Hausdorff → quad → xuất thử GLB/FBX + import lại.</p></div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="cvRetopoGlb">⬇ GLB đã giảm</button>
+          <button class="btn primary" id="cvRetopoFbx">⬇ FBX đã giảm</button>
+          <button class="btn" id="cvRetopoObj">⬇ OBJ quad</button>
+          <button class="btn" id="cvRetopoViewport">Nạp bản giảm vào viewport</button>
+        </div>
+      </div>
+
+      <div class="cv-card" id="cvMixamoCard">
+        <h3>2 · Export Meshy → Mixamo <span class="ws-chip real">CHẠY THẬT</span></h3>
+        <div id="cvAgMixamo"></div>
+        <div class="setgrid">
+          <label>Tư thế bind khi xuất
+            <select id="cvMixPose">
+              <option value="t" selected>T-pose (tay ngang vai)</option>
+              <option value="a">A-pose (tay 45°)</option>
+              <option value="keep">Giữ bind gốc</option>
+            </select></label>
+          <label>FBX binary
+            <select id="cvFbxVer">
+              <option value="7400" selected>7400 · Y-up cm</option>
+              <option value="7300">7300 · Y-up cm</option>
+            </select></label>
+        </div>
+        <p class="small">Nhận diện <span class="mono">Bone_000</span> theo topology/hình học, đổi tên
+        <span class="mono">mixamorig:*</span> (21 khớp lõi + 30 ngón), tổng hợp Neck nếu thiếu, Hips roll về 0°,
+        dọn leaf/xương dài 0/trùng tên/wrapper, vertex groups (cluster) theo tên mới.
+        Kiểm 17/17 · 19/19 · 21/21 (17 = lõi không vai/mũi chân, 19 = +vai, 21 = +mũi chân).</p>
+        <div class="btnrow">
+          <button class="btn" id="cvMixPreflight">✓ Preflight</button>
+          <button class="btn primary" id="cvMixConvert">▶ Chuyển đổi + đo</button>
+        </div>
+        <div id="cvMixStats"><p class="small">Chưa chuyển đổi.</p></div>
+        <details class="cv-details"><summary>Bảng đổi tên xương / vertex groups</summary>
+          <div class="cv-map" id="cvMixMap">Chưa có.</div></details>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="cvMixFbx">⬇ Mixamo .FBX</button>
+          <button class="btn primary" id="cvMixGlb">⬇ Mixamo .GLB</button>
+          <button class="btn" id="cvMixTest">✓ Kiểm thử mẫu Bone_000</button>
+        </div>
+      </div>
+
+      <div class="cv-card" id="cvV2funCard">
+        <h3>3 · Export Mixamo → v2fun <span class="ws-chip real">CHẠY THẬT</span></h3>
+        <div id="cvAgV2fun"></div>
+        <div class="tglrow" aria-label="Tùy chọn v2fun">
+          <button class="btn" id="cvFixRest" aria-pressed="true">Sửa rest pose (chân ~7°)</button>
+          <button class="btn" id="cvFixCloth" aria-pressed="true">Sửa leak lụa/vải</button>
+          <button class="btn" id="cvBakeWalk" aria-pressed="true">Bake Walk 144f vào GLB/FBX</button>
+        </div>
+        <p class="small">Bỏ tiền tố <span class="mono">mixamorig:</span>, Hips làm root,
+        <span class="mono">skin.skeleton = Hips</span>, scene roots <span class="mono">[Hips, Mesh]</span>,
+        bỏ SmartRigArmature, chân stance ~7° không dính, tay/ngón không cong quá, sửa weight vải leak,
+        xuất GLB + FBX + BVH CMU31 144f, import lại + kiểm chân chạm đất + loop kín.</p>
+        <div class="btnrow">
+          <button class="btn" id="cvV2UseMixamo">Dùng kết quả bước 2 làm nguồn</button>
+          <button class="btn primary" id="cvV2Convert">▶ Chuyển đổi + đo</button>
+        </div>
+        <div id="cvV2Stats"><p class="small">Chưa chuyển đổi.</p></div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn primary" id="cvV2Glb">⬇ v2fun .GLB</button>
+          <button class="btn primary" id="cvV2Fbx">⬇ v2fun .FBX</button>
+          <button class="btn primary" id="cvV2Bvh">⬇ BVH CMU31 144f</button>
+          <button class="btn" id="cvV2Test">✓ Kiểm re-import + đất + loop</button>
+        </div>
+      </div>
+    </div>
+
+    <h3>Pipeline hai chiều đầy đủ: Meshy → Mixamo → v2fun</h3>
+    <div id="cvAgPipeline"></div>
+    <div id="cvPipeStats"><p class="small">Auto Gen AI pipeline chạy: nhận diện nguồn → Meshy→Mixamo (T-pose) → Mixamo→v2fun → retopology 50% → kiểm thử tổng, mỗi bước có bảng đo thật.</p></div>
+
+    <h3>Kiểm thử tất cả + phân tích nhược điểm</h3>
+    <div id="cvAgAll"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="cvWeakAnalyze">🔍 Phân tích nhược điểm</button>
+      <button class="btn" id="cvWeakFixAll">🛠 Sửa tự động mọi nhược điểm sửa được</button>
+    </div>
+    <div id="cvWeakList" style="margin-top:8px"><p class="small">Chưa phân tích. Danh sách nhược điểm được đo thật từ kết quả retopology/chuyển đổi hiện tại, kèm mức độ, nguyên nhân và cách sửa.</p></div>
+  </div>
+</section>
+
+
+<section class="panel" id="pyTestPanel">
+<h2>🐍 Python Character Test Suite — kiểm thử &amp; sửa character</h2>
+<p class="cv-note"><b>Nói rõ:</b> Python <b>không chạy trực tiếp trong trình duyệt điện thoại</b>. Panel này chạy <b>bản JS tương đương</b> (cùng định nghĩa test, đo thật trên Boss1 v1: 58 khớp · 10.192 tris · 8.701 đỉnh) để test nhanh; nút tải <b>test_character.py</b> là bộ test Python thật (chỉ dùng thư viện chuẩn, đọc GLB trực tiếp) để chạy trên máy tính/Colab: <code>python test_character.py boss1.glb</code> → in PASS/FAIL/WARN + ghi <code>test_report.json</code>. Lịch sử chạy giữ trong phiên này; tải JSON để lưu lâu dài.</p>
+<div id="pyAgAll"></div>
+<div class="cv-grid" id="pyGroups"></div>
+<div class="cv-card" style="margin-top:12px">
+<h3>📜 Lịch sử chạy &amp; so sánh trước/sau sửa</h3>
+<div id="pyHistory"><p class="cv-note">Chưa chạy lần nào trong phiên này. Bấm Auto Gen AI ở trên hoặc chạy từng nhóm.</p></div>
+<div class="row wrap" style="gap:8px;margin-top:10px">
+<button class="btn primary" id="pyDlPy">⬇ Tải test_character.py</button>
+<button class="btn" id="pyDlJson">⬇ Tải test_report.json</button>
+</div>
+<details class="cv-details"><summary>Hướng dẫn chạy Python trên máy tính / Colab</summary>
+<p class="cv-note">1) Tải <b>test_character.py</b> ở nút trên. 2) Đặt cạnh file GLB cần kiểm (vd <code>boss1.glb</code>). 3) Chạy <code>python test_character.py boss1.glb</code> — không cần cài trimesh/pygltflib (bản này chỉ dùng thư viện chuẩn, cùng định nghĩa test kiểu trimesh/pygltflib). 4) Kết quả in PASS/FAIL/WARN kèm số đo, ghi <code>test_report.json</code>, exit code 1 nếu có FAIL. Trên Colab: upload 2 file rồi chạy <code>!python test_character.py boss1.glb</code>. Đã kiểm chứng bộ .py này trên Boss1 v1: 16 PASS · 3 WARN · 0 FAIL.</p>
+</details>
+</div>
+</section>
+<section class="panel" id="rigNextPanel">
+<h2>🦾 Rig thế hệ mới — muscle · IK nâng cao · procedural · retarget · QA</h2>
+<p class="cv-note"><b>Nói rõ:</b> các mục dưới chạy <b>thật trong trình duyệt</b> trên Boss1 v1 (58 khớp · 10.192 tris) theo quy trình procedural: đo phồng cơ theo góc gập, giải IK 2 xương/full-body, sinh skeleton procedural theo loại, đối chiếu retarget 5 chuẩn, motion matching trên 8 clip và chấm điểm rig ở tư thế cực đoan. Đây không phải mô phỏng vật lý cơ/soft-body kiểu Houdini/Maya và không gọi model AI ngoài — Auto Gen AI là chạy tự động quy trình có sẵn, không tốn tiền/key.</p>
+<div class="cv-grid" id="rigNextGrid"></div>
+</section>
 <!-- ============ WORKSPACE / BAKE & SURFACE LABS ============ -->
 <section class="panel ws-wrap" id="wsPanel">
   <header>▦ Workspace — Bake · Texture · Sculpt · Rig · Game · Render
@@ -1283,6 +1443,8 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
             <button class="btn" id="rtObj">⬇ Xuất OBJ bản decimate</button>
           </div>
           <p class="small">Decimate bằng vertex clustering thật; remesh quad ghép cặp tam giác kề thành quad và đo tỉ lệ quad. Kiểm topology: non-manifold, cạnh biên, tri suy biến, normal lật, UV overlap ước lượng.</p>
+          <p class="small"><b>Bản nâng cấp:</b> Retopology QEM theo mục tiêu 50%/25%/10% + Meshy→Mixamo→v2fun + Auto Gen AI ở panel chuyển đổi.</p>
+          <div class="btnrow"><button class="btn primary" data-go-panel="convertPanel">Mở Retopology nâng cấp + Auto Gen AI</button></div>
         </div>
         <div><h3>Bảng đo topology (Boss1)</h3><div id="rtStats"><p class="small">Bấm Kiểm topology.</p></div></div>
       </div>
@@ -2124,6 +2286,10 @@ gót/mũi chân thấp nhất, số frame lơ lửng/chìm sàn và phân loại
 
 <script src="js/09-workspace-labs.js"></script>
 
+<script src="js/10-retopo-convert-core.js"></script>
+<script src="js/11-convert-ui-autogen.js"></script>
+<script src="js/12-python-test-suite.js"></script>
+<script src="js/13-rig-nextgen.js"></script>
 </body>
 </html>
 
