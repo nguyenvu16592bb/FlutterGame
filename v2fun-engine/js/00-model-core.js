@@ -80,27 +80,29 @@ function mDecompose(m){
           m[8]*(m[1]*m[6]-m[2]*m[5]);
   if(det<0)s[0]=-s[0];
   return {t:[m[12],m[13],m[14]],q:qFromMat(m),s:s}}
-/* Euler XYZ: R = Rx * Ry * Rz (FBX RotationOrder 0 convention) */
+/* Euler XYZ: R = Rz * Ry * Rx (FBX RotationOrder 0 convention).
+   Verified against cluster TransformLink of Meshy->Mixamo FBX
+   (Boss2/soi_boss): this order reproduces every bone world
+   transform exactly; Rx*Ry*Rz mangled the whole skeleton. */
 function qEulerXYZ(x,y,z){
-  return qMul(qAxis([1,0,0],x),qMul(qAxis([0,1,0],y),qAxis([0,0,1],z)))}
+  return qMul(qAxis([0,0,1],z),qMul(qAxis([0,1,0],y),qAxis([1,0,0],x)))}
 function qToEulerXYZ(q){
   var m=qMat(q);
-  /* R=RxRyRz: m[8]=sin(y)? column2 = [sinY? ] derive:
-     RyRz col2=[sinY,0,cosY]; Rx applied: [sinY,-sinX cosY,cosX cosY]
-     m[8]=sinY, m[9]=-sinX cosY, m[10]=cosX cosY
-     row0: [cosY cosZ, -cosY sinZ, sinY] -> m[0],m[4] */
-  var y=Math.asin(clamp(m[8],-1,1));
+  /* R=Rz*Ry*Rx: m[2]=-sin(y), m[6]=sin(x)cos(y), m[10]=cos(x)cos(y),
+     m[1]=sin(z)cos(y), m[0]=cos(z)cos(y) */
+  var y=Math.asin(clamp(-m[2],-1,1));
   var x,z;
   if(Math.abs(Math.cos(y))>1e-6){
-    x=Math.atan2(-m[9],m[10]);z=Math.atan2(-m[4],m[0]);
-  }else{x=Math.atan2(m[6],m[5]);z=0}
+    x=Math.atan2(m[6],m[10]);z=Math.atan2(m[1],m[0]);
+  }else{x=Math.atan2(-m[9],m[5]);z=0}
   return [x,y,z]}
 function qEulerOrder(x,y,z,order){
   var seq={0:"XYZ",1:"XZY",2:"YXZ",3:"YZX",4:"ZXY",5:"ZYX"}[order]||"XYZ";
   var vals={X:x,Y:y,Z:z},axes={X:[1,0,0],Y:[0,1,0],Z:[0,0,1]};
-  var q=qAxis(axes[seq[0]],vals[seq[0]]);
+  /* FBX order "XYZ" composes as Rz*Ry*Rx: last axis outermost */
+  var q=qAxis(axes[seq[2]],vals[seq[2]]);
   q=qMul(q,qAxis(axes[seq[1]],vals[seq[1]]));
-  q=qMul(q,qAxis(axes[seq[2]],vals[seq[2]]));
+  q=qMul(q,qAxis(axes[seq[0]],vals[seq[0]]));
   return q}
 /* ---- bone name mapping (Mixamo core 21) ---- */
 function normName(n){return String(n||"").toLowerCase()
@@ -137,6 +139,127 @@ function mapBones(nodes){
       var idx=byNorm[role[1][a]];
       if(idx!==undefined&&!used[idx]){map[role[0]]=idx;used[idx]=1;break}}});
   return map}
+
+/* Geometry/topology bone identification for Meshy Smart Rig files
+   whose joints are named Bone_000..Bone_044 under SmartRigArmature
+   (name mapping finds 0/21). Roles are inferred from the joint tree:
+   hips = largest subtree root, spine = branch reaching highest,
+   legs = branches reaching the floor, arms = wide branches off the
+   upper spine, neck/head = remaining centre branch. */
+function mapBonesGeometry(m){
+  var roles={};
+  if(!m.jointNodes||m.jointNodes.length<10)return roles;
+  var jointSet={};m.jointNodes.forEach(function(i){jointSet[i]=1});
+  var pos={};m.jointNodes.forEach(function(i){
+    var w=m.restWorld[i];pos[i]=[w[12],w[13],w[14]]});
+  var H=m.bounds?m.bounds.size[1]:1;if(!(H>0.1))H=1;
+  var minY=m.bounds?m.bounds.min[1]:0;
+  function kids(i){return m.nodes[i].children.filter(function(c){
+    return jointSet[c]})}
+  var cache={};
+  function subtree(i){
+    if(cache[i])return cache[i];
+    var s={size:1,minY:pos[i][1],maxY:pos[i][1],
+      maxAbsX:Math.abs(pos[i][0]),sumX:pos[i][0]};
+    cache[i]=s;
+    kids(i).forEach(function(c){var cs=subtree(c);
+      s.size+=cs.size;s.sumX+=cs.sumX;
+      s.minY=Math.min(s.minY,cs.minY);
+      s.maxY=Math.max(s.maxY,cs.maxY);
+      s.maxAbsX=Math.max(s.maxAbsX,cs.maxAbsX)});
+    return s}
+  var roots=m.jointNodes.filter(function(i){
+    var par=m.nodes[i].parent;return par===undefined||par<0||!jointSet[par]});
+  if(!roots.length)return roles;
+  var hips=roots.sort(function(a,b){
+    return subtree(b).size-subtree(a).size})[0];
+  /* Meshy Smart Rig: root Bone_000 -> single pelvis hub Bone_001
+     that actually branches into legs + spine; descend to the hub */
+  var hubGuard=0;
+  while(kids(hips).length===1&&hubGuard++<4)hips=kids(hips)[0];
+  roles.hips=hips;
+  var spineRoot=null,bestTop=-1;
+  kids(hips).forEach(function(c){
+    var t=subtree(c).maxY;
+    if(t>bestTop&&t>pos[hips][1]+0.15*H){bestTop=t;spineRoot=c}});
+  function mainChild(i){
+    var k=kids(i);if(!k.length)return -1;
+    return k.sort(function(a,b){
+      return subtree(b).size-subtree(a).size})[0]}
+  function chainFrom(root,stopBranch){
+    var chain=[root],cur=root,guard=0;
+    while(guard++<12){
+      var k=kids(cur);if(!k.length)break;
+      if(stopBranch&&k.length>=3)break;
+      var nxt=mainChild(cur);if(nxt<0)break;
+      chain.push(nxt);cur=nxt}
+    return chain}
+  function legRoots(parent,depth){
+    var out=[];
+    kids(parent).forEach(function(c){
+      if(c===spineRoot)return;
+      var st=subtree(c);
+      if(st.minY>minY+0.1*H)return;
+      if(Math.abs(pos[c][0])<0.02*H&&depth<3){
+        var inner=legRoots(c,depth+1);
+        if(inner.length>=2){out=out.concat(inner);return}}
+      out.push(c)});
+    return out}
+  legRoots(hips,0).forEach(function(root){
+    var side=pos[root][0]>=0?"L":"R";
+    var chain=chainFrom(root,false);
+    if(roles["upLeg"+side]===undefined&&chain[0]!==undefined)
+      roles["upLeg"+side]=chain[0];
+    if(roles["leg"+side]===undefined&&chain[1]!==undefined)
+      roles["leg"+side]=chain[1];
+    if(roles["foot"+side]===undefined&&chain[2]!==undefined)
+      roles["foot"+side]=chain[2];
+    if(roles["toe"+side]===undefined&&chain[3]!==undefined)
+      roles["toe"+side]=chain[3]});
+  if(spineRoot!==null){
+    var spineNodes=[],cur=spineRoot,guard=0,armBranches=[],
+        centerBranch=null;
+    while(cur>=0&&guard++<10){
+      spineNodes.push(cur);
+      var k=kids(cur);
+      armBranches=k.filter(function(c){
+        /* exclude leg branches: they reach the floor */
+        return subtree(c).maxAbsX>0.16*H&&
+          Math.abs(pos[c][0])>0.012*H&&
+          subtree(c).minY>minY+0.25*H});
+      var center=k.filter(function(c){
+        return armBranches.indexOf(c)<0});
+      if(armBranches.length){
+        centerBranch=center.length?center.sort(function(a,b){
+          return subtree(b).maxY-subtree(a).maxY})[0]:null;
+        break}
+      if(!center.length){centerBranch=null;break}
+      if(center.length===1){cur=center[0];continue}
+      centerBranch=center.sort(function(a,b){
+        return subtree(b).maxY-subtree(a).maxY})[0];
+      break}
+    if(spineNodes[0]!==undefined)roles.spine=spineNodes[0];
+    if(spineNodes.length>1)
+      roles.chest=spineNodes[spineNodes.length-1];
+    if(centerBranch!==null&&centerBranch!==undefined){
+      var headChain=chainFrom(centerBranch,false);
+      if(headChain.length>=3){
+        roles.neck=headChain[0];
+        /* last node is usually a head-top leaf; skull base is before it */
+        roles.head=headChain[headChain.length-2];
+      }else if(headChain.length===2){
+        roles.neck=headChain[0];roles.head=headChain[1];
+      }else if(headChain.length===1)roles.head=headChain[0]}
+    armBranches.forEach(function(root){
+      var side=pos[root][0]>=0?"L":"R";
+      var chain=chainFrom(root,true),idx=0;
+      if(chain.length>=4&&Math.abs(pos[root][0])<0.09*H){
+        roles["shoulder"+side]=chain[0];idx=1}
+      if(chain[idx]!==undefined)roles["arm"+side]=chain[idx];
+      if(chain[idx+1]!==undefined)roles["fore"+side]=chain[idx+1];
+      if(chain[idx+2]!==undefined)roles["hand"+side]=chain[idx+2]});
+  }
+  return roles}
 /* ---- model finalization / analysis ---- */
 function finishModel(m){
   m.nodes.forEach(function(n,i){n.index=i;
@@ -161,7 +284,35 @@ function finishModel(m){
   if(!m.uvs||!m.uvs.length)m.uvs=new Float32Array(m.positions.length/3*2);
   m.map=mapBones(m.nodes);
   m.mappedCount=Object.keys(m.map).length;
+  m.mapMethod=m.mappedCount?"tên xương":"";
   m.bounds=boundsOf(m.positions);
+  if(m.hasSkin&&m.mappedCount<17&&m.jointNodes&&m.jointNodes.length>=10){
+    var geoMap=mapBonesGeometry(m),usedGeo={};
+    Object.keys(m.map).forEach(function(r){usedGeo[m.map[r]]=1});
+    Object.keys(geoMap).forEach(function(r){
+      if(m.map[r]===undefined&&!usedGeo[geoMap[r]]){
+        m.map[r]=geoMap[r];usedGeo[geoMap[r]]=1}});
+    var afterGeo=Object.keys(m.map).length;
+    if(afterGeo>m.mappedCount){
+      m.mappedCount=afterGeo;
+      m.mapMethod=(m.mapMethod?m.mapMethod+" + ":"")+
+        "hình học/topology (Bone_000)";}
+  }
+  /* body classification: quadruped = horizontal spine (hips->chest
+     runs along Z/X, not up), mesh-only = no skin at all */
+  m.bodyType=!m.hasSkin?"mesh-only":"humanoid";
+  if(m.hasSkin&&m.map.hips!==undefined&&m.map.chest!==undefined){
+    var hw=m.restWorld[m.map.hips],cw=m.restWorld[m.map.chest];
+    var dx=cw[12]-hw[12],dy=cw[13]-hw[13],dz=cw[14]-hw[14];
+    var horiz=Math.hypot(dx,dz);
+    var tailish=m.nodes.some(function(n){
+      return /tail|snout|jaw|mane/i.test(n.name)});
+    if(horiz>0.25&&horiz>2.2*Math.abs(dy))
+      m.bodyType="quadruped";
+    else if(tailish&&m.bounds.size[2]>m.bounds.size[1]*1.15&&
+            horiz>0.18&&horiz>1.2*Math.abs(dy))
+      m.bodyType="quadruped";
+  }
   m.vertexCount=m.positions.length/3;
   m.triCount=m.indices.length/3;
   m.jointCount=m.jointNodes?m.jointNodes.length:0;
@@ -406,6 +557,12 @@ function parseGLTFText(text,name){
    side kick (legOut above the floor) still opens wider. */
 function legAlign(model){
   if(model._legAlign)return model._legAlign;
+  if(model.bodyType==="quadruped"||model.bodyType==="mesh-only"){
+    model._legAlign={L:{side:1,thighOut:0,shinOut:0,kneeOut:0,
+      toeYaw:0,stanceOut:0,lift:0},
+      R:{side:-1,thighOut:0,shinOut:0,kneeOut:0,toeYaw:0,
+      stanceOut:0,lift:0},lift:0};
+    return model._legAlign}
   var out={L:{side:1,thighOut:0,shinOut:0,kneeOut:0,toeYaw:0,
               stanceOut:0,lift:0},
            R:{side:-1,thighOut:0,shinOut:0,kneeOut:0,toeYaw:0,
@@ -467,12 +624,16 @@ function legAlign(model){
   model._legAlign=out;
   return out}
 function poseDeltas(model,P){
+  /* quadruped / mesh-only: keep the authored rest pose, humanoid
+     clip deltas would fold the horizontal spine and front legs */
+  if(model.bodyType==="quadruped"||model.bodyType==="mesh-only")
+    return {};
   var map=model.map,d={};
   function add(role,axis,ang){
     var idx=map[role];if(idx===undefined||!ang)return;
     d[idx]=d[idx]||[];d[idx].push([axis,ang]);}
   var lean=P.lean||0,twist=P.twist||0;
-  add("hips",[1,0,0],lean*0.35);add("hips",[0,1,0],twist*0.6);
+  add("hips",[1,0,0],lean*0.35);add("hips",[0,1,0],-twist*0.6); /* pelvis yaw: left hip forward when left leg forward; chest counter-rotates +twist below */
   add("spine",[1,0,0],lean*0.35);
   add("chest",[1,0,0],lean*0.3);add("chest",[0,1,0],twist*0.4);
   add("neck",[1,0,0],(P.headPitch||0)*0.4-lean*0.1);
@@ -547,7 +708,8 @@ function computePose(model,P,needLocals){
   /* floor lock: if the lowest ankle sinks below its rest height
      (mocap stance sank the mesh 3.6cm), lift the whole pose so the
      sole stays on the ground; airborne rootY poses are untouched */
-  if(((P&&P.rootY)||0)<0.06&&model.map.footL!==undefined&&
+  if(model.bodyType==="humanoid"&&((P&&P.rootY)||0)<0.06&&
+     model.map.footL!==undefined&&
      model.map.footR!==undefined){
     var restFootY=Math.min(model.restWorld[model.map.footL][13],
       model.restWorld[model.map.footR][13]);
@@ -885,7 +1047,11 @@ function exportGLBGeneric(model,sampled,clipName){
     }
   });
   var nodes=model.nodes.map(function(n,i){
-    var node={name:n.name,translation:n.t,rotation:n.q,scale:n.s};
+    var bakedStatic=!model.hasSkin&&i===model.meshNodeIndex;
+    var node={name:n.name,
+      translation:bakedStatic?[0,0,0]:n.t,
+      rotation:bakedStatic?[0,0,0,1]:n.q,
+      scale:bakedStatic?[1,1,1]:n.s};
     if(n.children.length)node.children=n.children.slice();
     if(i===model.meshNodeIndex){node.mesh=0;if(model.hasSkin)node.skin=0}
     return node});
@@ -1198,6 +1364,22 @@ async function parseFBX(buf,name){
     var s=jointNodes.length;jointSlot[nodeIdx]=s;
     jointNodes.push(nodeIdx);ibm.push(ibmMat||mIdent());return s}
   var meshNodeIndex=-1,hasSkin=false,materialObj=null;
+  /* node world transforms (for baking static, skin-less geometry:
+     Tencent-style FBX stores part meshes at scale 100 with metre
+     vertices, so raw positions are ~1cm until baked) */
+  var nodeWorld=new Array(nodes.length);
+  (function(){
+    var done={};
+    function worldOf(i){
+      if(done[i])return nodeWorld[i];
+      done[i]=1;
+      var local=mCompose(nodes[i].t,nodes[i].q,nodes[i].s);
+      var par=nodes[i].parent;
+      nodeWorld[i]=(par!==undefined&&par>=0)?
+        mMul(worldOf(par),local):local;
+      return nodeWorld[i]}
+    nodes.forEach(function(n,i){worldOf(i)});
+  })();
   var geoObjs=objects.filter(function(o){return o.name==="Geometry"});
   if(!geoObjs.length)throw new Error("FBX không có Geometry");
   geoObjs.forEach(function(geo){
@@ -1258,8 +1440,14 @@ async function parseFBX(buf,name){
         if(boneNodeIdx===undefined)return;
         var linkNode=fbxChild(cluster,"TransformLink");
         var ibmMat=null;
-        if(linkNode&&linkNode.props.length>=16)
-          ibmMat=mInvert(convWorldMat(linkNode.props));
+        /* TransformLink carries a single 16-element array prop;
+           reading props.length>=16 never matched, so every FBX
+           skin silently got identity inverse-bind matrices and
+           the mesh tore apart as soon as it was posed */
+        var linkArr=linkNode?(linkNode.props.length>=16?
+          linkNode.props:linkNode.props[0]):null;
+        if(linkArr&&linkArr.length>=16)
+          ibmMat=mInvert(convWorldMat(linkArr));
         if(ibmMat&&geoInv)ibmMat=mMul(ibmMat,geoInv);
         var slot=slotForNode(boneNodeIdx,ibmMat);
         var indexes=toNumArray(fbxChild(cluster,"Indexes")&&
@@ -1271,9 +1459,11 @@ async function parseFBX(buf,name){
           vertInfl[vi].push([slot,weights[k]||0]);});
       });
     });
-    var staticSlot=null;
-    if(!skinConns.length&&meshNode)
-      staticSlot=slotForNode(nodeIndexById[meshConn.parent],mIdent());
+    var staticSlot=null,staticWorld=null;
+    if(!skinConns.length&&meshNode){
+      staticWorld=nodeWorld[nodeIndexById[meshConn.parent]];
+      staticSlot=slotForNode(nodeIndexById[meshConn.parent],
+        mInvert(staticWorld));}
     /* triangulate with corner dedupe */
     var cornerMap={},baseCount=pos.length/3,cornerCount=0;
     var poly=[],cornerNo=0;
@@ -1295,11 +1485,13 @@ async function parseFBX(buf,name){
       if(cornerMap[key]!==undefined)return cornerMap[key];
       var p=convPoint([verts[vi*3],verts[vi*3+1],verts[vi*3+2]]);
       if(geoInv)p=mPoint(geoMat,p);
+      if(staticWorld)p=mPoint(staticWorld,p);
       pos.push(p[0],p[1],p[2]);
       if(nLayer&&nIdx>=0){
         var nv=convDir([nLayer.data[nIdx*3],nLayer.data[nIdx*3+1],
           nLayer.data[nIdx*3+2]]);
         if(geoInv)nv=mDir(geoMat,nv);
+        if(staticWorld)nv=mDir(staticWorld,nv);
         var l=Math.hypot(nv[0],nv[1],nv[2])||1;
         nor.push(nv[0]/l,nv[1]/l,nv[2]/l);
       }else nor.push(0,1,0);
@@ -1583,16 +1775,19 @@ function exportFBX(model,poseFn,dur,fps,clipName,version){
   model.nodes.forEach(function(n,i){
     var isJoint=!!jointSet[i];
     var type=i===meshNodeIdx?"Mesh":(isJoint?"LimbNode":"Null");
-    var eul=qToEulerXYZ(n.q),deg=180/Math.PI;
+    var bakedStatic=!model.hasSkin&&i===meshNodeIdx;
+    var eul=qToEulerXYZ(bakedStatic?[0,0,0,1]:n.q),deg=180/Math.PI;
     var plist=[
       P("InheritType","enum","","",[I(1)]),
       P("ScalingMax","Vector3D","Vector","",[D(0),D(0),D(0)]),
       P("DefaultAttributeIndex","int","Integer","",[I(0)]),
       P("Lcl Translation","Lcl Translation","","A",
+        bakedStatic?[D(0),D(0),D(0)]:
         [D(n.t[0]*100),D(n.t[1]*100),D(n.t[2]*100)]),
       P("Lcl Rotation","Lcl Rotation","","A",
         [D(eul[0]*deg),D(eul[1]*deg),D(eul[2]*deg)]),
       P("Lcl Scaling","Lcl Scaling","","A",
+        bakedStatic?[D(1),D(1),D(1)]:
         [D(n.s[0]),D(n.s[1]),D(n.s[2])]),
       P("Visibility","Visibility","","A",[D(1)])];
     objects.push(fbxNode("Model",
@@ -1630,7 +1825,7 @@ function exportFBX(model,poseFn,dur,fps,clipName,version){
     var m=mScaleTrans(model.restWorld[ni],100);
     poseNodes.push(fbxNode("PoseNode",[],[
       fbxNode("Node",[L(modelIds[ni])]),
-      fbxNode("Matrix",m.map(function(v){return D(v)}))]));
+      fbxNode("Matrix",[ARR("d",new Float64Array(m))])]));
   });
   objects.push(fbxNode("Pose",
     [L(poseId),S("Pose::BindPose"),S("BindPose")],
@@ -1663,9 +1858,9 @@ function exportFBX(model,poseFn,dur,fps,clipName,version){
         fbxNode("Indexes",[ARR("i",new Int32Array(indexes))]),
         fbxNode("Weights",[ARR("d",new Float64Array(weights))]),
         fbxNode("Transform",
-          meshWorldCm.map(function(v){return D(v)})),
+          [ARR("d",new Float64Array(meshWorldCm))]),
         fbxNode("TransformLink",
-          link.map(function(v){return D(v)}))]));
+          [ARR("d",new Float64Array(link))])]));
       connOO(clusterIds[j],skinId);
       connOO(modelIds[nodeIdx],clusterIds[j]);
     });

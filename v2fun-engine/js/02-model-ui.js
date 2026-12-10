@@ -344,6 +344,8 @@ function updateModelInfo(){
     "Kích thước: "+b.size[0].toFixed(2)+" × "+b.size[1].toFixed(2)+
       " × "+b.size[2].toFixed(2)+" m · chân chạm đất y="+
       b.min[1].toFixed(3),
+    "Loại thân: "+bodyLabel(MODEL)+
+      (MODEL.mapMethod?" · nhận diện xương: "+MODEL.mapMethod:""),
     "Skin: "+MODEL.jointCount+" khớp · map Mixamo "+
       MODEL.mappedCount+"/21 · ngón tay "+MODEL.fingerCount,
     "Material: "+MODEL.materialCount+" · texture "+MODEL.textureCount+
@@ -405,6 +407,201 @@ function setModel(model,source){
     fmtMB(MODEL.byteLength)+")");
   if(!ok)log("WebGL không sẵn sàng — model đã nạp nhưng viewport giữ skeleton","w");
   return ok}
+
+/* ---------- import preflight / progress / Meshy import test ---------- */
+var importToken=null;
+function bodyLabel(m){
+  return m.bodyType==="quadruped"?"Quadruped · 4 chân (cột sống ngang)":
+    m.bodyType==="mesh-only"?"Chỉ mesh · không có xương/skin":"Biped · người"}
+function setImportProgress(pct,text){
+  var bar=$("importProg");if(bar)bar.style.width=
+    Math.max(0,Math.min(100,pct))+"%";
+  if(text)$("importStatus").textContent=text}
+function renderPreflight(title,rows){
+  var box=$("preflightBox");if(!box)return;
+  var icon={pass:"✓ PASS",fail:"✕ FAIL",warn:"! WARN",info:"·"};
+  box.textContent=title+"\n"+rows.map(function(r){
+    return (icon[r.st]||"·")+" "+r.label+" — "+r.detail}).join("\n")}
+function preflightBuffer(buf,name){
+  var rows=[],lower=name.toLowerCase(),dv=new DataView(buf);
+  var head=new TextDecoder().decode(
+    new Uint8Array(buf,0,Math.min(64,buf.byteLength)));
+  var format="không rõ",version="";
+  if(dv.byteLength>=12&&dv.getUint32(0,true)===0x46546C67){
+    format="GLB";version="glTF "+dv.getUint32(4,true)+".0";
+    var declared=dv.getUint32(8,true);
+    rows.push({st:declared===buf.byteLength?"pass":"warn",
+      label:"Header GLB",
+      detail:version+" · khai báo "+fmtMB(declared)+
+        (declared===buf.byteLength?"":" · thực tế "+fmtMB(buf.byteLength)+
+        " (file có thể bị cắt)")});
+  }else if(head.indexOf("Kaydara FBX Binary")===0){
+    format="FBX binary";
+    var v=dv.getUint32(23,true);version="FBX "+v;
+    rows.push({st:(v>=7000&&v<=7700)?"pass":"warn",
+      label:"Header FBX",
+      detail:version+(v===7300||v===7400||v===7500?
+        " · bản được hỗ trợ":" · bản lạ, sẽ thử đọc")});
+  }else if(head.indexOf("FBXHeaderExtension")>=0||
+           head.indexOf("Objects:")>=0){
+    format="FBX ASCII";version="ASCII";
+    rows.push({st:"warn",label:"Header FBX",
+      detail:"FBX ASCII · đọc được nhưng chậm, nên xuất FBX binary 7300/7400"});
+  }else if(lower.endsWith(".gltf")){
+    format="glTF JSON";
+    rows.push({st:"warn",label:"Header glTF",
+      detail:"File .gltf JSON · nếu tham chiếu buffer/texture ngoài sẽ báo lỗi, nên dùng .glb đóng gói"});
+  }else{
+    rows.push({st:"fail",label:"Định dạng",
+      detail:"Không nhận diện được GLB/FBX — file có thể là .zip/.rar/.meshy hoặc đã hỏng. Hãy xuất lại .glb hoặc FBX binary 7300/7400."});
+  }
+  rows.push({st:buf.byteLength>60*1048576?"warn":"pass",
+    label:"Dung lượng",detail:fmtMB(buf.byteLength)+
+      (buf.byteLength>25*1048576?
+        " · file lớn, điện thoại nạp sẽ chậm và tốn RAM":"")});
+  return {format:format,version:version,rows:rows,
+    fatal:rows.some(function(r){return r.st==="fail"})}}
+function checkImportedModel(m){
+  var rows=[];
+  rows.push({st:m.vertexCount>0&&m.triCount>0?"pass":"fail",
+    label:"Mesh",detail:fmtInt(m.vertexCount)+" đỉnh · "+
+      fmtInt(m.triCount)+" tris · "+m.bounds.size.map(function(v){
+        return v.toFixed(2)}).join("×")+" m · minY "+
+      m.bounds.min[1].toFixed(3)});
+  var boneNames=m.jointNodes.map(function(i){return m.nodes[i].name});
+  var bone000=boneNames.filter(function(n){
+    return /^Bone_\d+$/i.test(n)}).length;
+  var smart=m.nodes.some(function(n){return n.name==="SmartRigArmature"});
+  var mixamo=boneNames.filter(function(n){
+    return /^mixamorig:/i.test(n)}).length;
+  rows.push({st:m.hasSkin?"pass":"warn",label:"Xương / skin",
+    detail:m.hasSkin?(m.jointCount+" khớp skin"+
+      (mixamo?" · mixamorig:* ×"+mixamo:"")+
+      (bone000?" · Bone_000 ×"+bone000:"")+
+      (smart?" · có SmartRigArmature":"")):
+      "không có skin/xương — chỉ xem mesh tĩnh, dùng Auto-Rigger để rig"});
+  rows.push({st:m.bodyType==="humanoid"?(m.mappedCount>=17?"pass":"warn"):"info",
+    label:"Loại thân / map khớp",
+    detail:bodyLabel(m)+(m.bodyType==="humanoid"?
+      " · map "+m.mappedCount+"/21 khớp lõi"+
+      (m.mapMethod?" ("+m.mapMethod+")":""):
+      m.bodyType==="quadruped"?
+      " · giữ cột sống ngang + 4 chân, không ép template người 21 khớp":"")});
+  rows.push({st:m.texture?"pass":"warn",label:"Texture",
+    detail:m.textureCount+" texture · "+m.imageCount+" ảnh"+
+      (m.texture?" · baseColor "+m.texture.mime+" "+
+        fmtMB(m.texture.bytes.length):" · không có baseColor nhúng")});
+  /* rest-pose skinning must reproduce the authored mesh */
+  try{
+    var out=new Float32Array(m.positions.length);
+    MC.skinPositions(m,m.restWorld,out,null);
+    var stride=Math.max(1,Math.floor(m.vertexCount/4000)),maxd=0,nan=0;
+    for(var i=0;i<m.vertexCount;i+=stride){
+      var d=Math.hypot(out[i*3]-m.positions[i*3],
+        out[i*3+1]-m.positions[i*3+1],out[i*3+2]-m.positions[i*3+2]);
+      if(!isFinite(d))nan++;else if(d>maxd)maxd=d}
+    rows.push({st:maxd<0.01&&nan===0?"pass":"fail",
+      label:"Skinning tư thế nghỉ",
+      detail:"lệch tối đa "+(maxd*1000).toFixed(1)+" mm · NaN "+nan});
+  }catch(e){
+    rows.push({st:"fail",label:"Skinning tư thế nghỉ",
+      detail:"lỗi "+e.message})}
+  rows.push({st:"info",label:"Animation trong file",
+    detail:m.animations.length?m.animations.map(function(a){
+      return a.name+" ("+a.duration.toFixed(2)+"s)"}).join(", "):
+      m.bodyType==="humanoid"?"0 clip · dùng clip procedural retarget":
+      "0 clip · giữ tư thế nghỉ gốc"});
+  return rows}
+function importErrorHint(e,name){
+  var msg=String(e&&e.message||e);
+  if(/DecompressionStream/i.test(msg))
+    return msg+" — trình duyệt này không giải nén được FBX; hãy thử Chrome mới nhất hoặc xuất GLB.";
+  if(/magic|Không nhận diện|Không phải/i.test(msg))
+    return msg+" — file không đúng định dạng GLB/FBX hoặc đã hỏng; hãy xuất lại .glb đóng gói / FBX binary 7300-7400.";
+  if(/buffer ngoài|tham chiếu/i.test(msg))
+    return msg+" — hãy đóng gói thành .glb (nhúng buffer + texture) rồi import lại.";
+  if(/memory|allocation|out of/i.test(msg))
+    return msg+" — file quá lớn cho RAM điện thoại; hãy giảm texture xuống 1024/512 hoặc decimate rồi import lại.";
+  return msg+" — file chưa import được; model cũ vẫn giữ nguyên. Thử xuất lại GLB/FBX 7300/7400 từ Meshy/Mixamo."}
+async function readFileProgress(file,token){
+  if(file.stream&&file.size>0){
+    var reader=file.stream().getReader(),chunks=[],got=0;
+    for(;;){
+      if(token.cancelled){try{reader.cancel()}catch(e){}
+        throw new Error("Đã hủy nạp file")}
+      var r=await reader.read();
+      if(r.done)break;
+      chunks.push(r.value);got+=r.value.length;
+      setImportProgress(5+55*got/file.size,
+        "Đang đọc "+file.name+" · "+Math.round(100*got/file.size)+
+        "% ("+fmtMB(got)+" / "+fmtMB(file.size)+")");}
+    var buf=new Uint8Array(got),off=0;
+    chunks.forEach(function(c){buf.set(c,off);off+=c.length});
+    return buf.buffer}
+  setImportProgress(30,"Đang đọc "+file.name+" ("+fmtMB(file.size)+")…");
+  return file.arrayBuffer()}
+async function parseModelBuffer(buf,name){
+  var lower=name.toLowerCase();
+  if(lower.endsWith(".fbx"))return MC.parseFBX(buf,name);
+  if(lower.endsWith(".gltf"))
+    return MC.parseGLTFText(new TextDecoder().decode(buf),name);
+  var magic=buf.byteLength>=4?new DataView(buf).getUint32(0,true):0;
+  if(magic===0x46546C67)return MC.parseGLB(buf,name);
+  if(lower.endsWith(".glb"))throw new Error("File .glb sai magic glTF");
+  return MC.parseFBX(buf,name)}
+async function importFile(file,source){
+  var token={cancelled:false};importToken=token;
+  $("btnImportCancel").hidden=false;
+  var t0=Date.now();
+  try{
+    log("Đang import "+file.name+" ("+fmtMB(file.size)+")…","i");
+    var buf=await readFileProgress(file,token);
+    if(token.cancelled)throw new Error("Đã hủy nạp file");
+    setImportProgress(65,"Preflight "+file.name+"…");await tick();
+    var pre=preflightBuffer(buf,file.name);
+    renderPreflight("Preflight · "+file.name+" · "+pre.format+" "+
+      pre.version,pre.rows);
+    if(pre.fatal)throw new Error(pre.rows.filter(function(r){
+      return r.st==="fail"})[0].detail);
+    setImportProgress(78,"Đang parse mesh/xương/texture "+file.name+
+      "… (file lớn có thể mất vài giây)");await tick();
+    var model=await parseModelBuffer(buf,file.name);
+    if(token.cancelled)throw new Error("Đã hủy nạp file");
+    setImportProgress(92,"Kiểm thử sau import "+file.name+"…");await tick();
+    var rows=pre.rows.concat(checkImportedModel(model));
+    var failed=rows.filter(function(r){return r.st==="fail"}).length;
+    renderPreflight((failed?"Import xong nhưng có mục FAIL":"Import PASS")+
+      " · "+file.name+" · "+bodyLabel(model),rows);
+    setModel(model,source);
+    setImportProgress(100,"Đã nạp "+file.name+" trong "+
+      ((Date.now()-t0)/1000).toFixed(1)+"s · "+bodyLabel(model)+
+      " · "+model.jointCount+" khớp");
+    runTests();
+    return model;
+  }catch(e){
+    var hint=importErrorHint(e,file.name);
+    renderPreflight("Import FAIL · "+file.name,
+      [{st:"fail",label:"Lỗi import",detail:hint}]);
+    setImportProgress(0,"Import lỗi: "+hint);
+    log("Import lỗi: "+hint,"e");
+    blog("Import "+file.name+" lỗi: "+hint);
+    $("exportStatus").textContent="Import lỗi: "+hint;
+    return null;
+  }finally{
+    $("btnImportCancel").hidden=true;
+    if(importToken===token)importToken=null}}
+async function testImportBuffer(buf,name){
+  var pre=preflightBuffer(buf,name);
+  if(pre.fatal)return {name:name,rows:pre.rows,pass:false};
+  try{
+    var model=await parseModelBuffer(buf,name);
+    var rows=pre.rows.concat(checkImportedModel(model));
+    return {name:name,model:model,rows:rows,
+      pass:!rows.some(function(r){return r.st==="fail"})};
+  }catch(e){
+    return {name:name,pass:false,rows:pre.rows.concat(
+      [{st:"fail",label:"Parse",detail:importErrorHint(e,name)}])}}}
+
 async function loadModelBuffer(buf,name,source){
   var lower=name.toLowerCase();
   var model;
@@ -417,6 +614,9 @@ async function loadModelBuffer(buf,name,source){
     else if(lower.endsWith(".glb"))
       throw new Error("File .glb sai magic glTF");
     else model=await MC.parseFBX(buf,name);}
+  var pre=preflightBuffer(buf,name);
+  renderPreflight("Import · "+name+" · "+bodyLabel(model),
+    pre.rows.concat(checkImportedModel(model)));
   return setModel(model,source)}
 async function loadDefaultBoss1(runTestsAfter){
   $("modelInfo").textContent="Đang nạp mẫu chuẩn Boss1 Naraka ("+
@@ -437,16 +637,54 @@ async function loadDefaultBoss1(runTestsAfter){
   }}
 $("modelFile").addEventListener("change",async function(){
   var f=this.files[0];this.value="";
-  if(!f)return;
-  log("Đang import "+f.name+" ("+fmtMB(f.size)+")…","i");
+  if(f)await importFile(f,"file bạn import");
+});
+$("btnImportCancel").addEventListener("click",function(){
+  if(importToken)importToken.cancelled=true;
+  setImportProgress(0,"Đang hủy nạp…")});
+$("btnMeshyTest").addEventListener("click",async function(){
+  /* Boss1 thật đóng gói sẵn + chọn các file mẫu Meshy để kiểm từng file
+     (4 file mẫu 8-25 MB không đóng gói trong trang) */
+  setImportProgress(10,"Kiểm thử import Meshy: đang kiểm Boss1 v1…");
+  var results=[];
   try{
-    var buf=await f.arrayBuffer();
-    await loadModelBuffer(buf,f.name,"file bạn import");
-    runTests();
+    var res=await fetch(DEFAULT_MODEL_URL);
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    results.push(await testImportBuffer(await res.arrayBuffer(),
+      DEFAULT_MODEL_NAME));
   }catch(e){
-    log("Import lỗi: "+e.message,"e");
-    blog("Import "+f.name+" lỗi: "+e.message);
-    $("exportStatus").textContent="Import lỗi: "+e.message;}
+    results.push({name:DEFAULT_MODEL_NAME,pass:false,rows:[
+      {st:"fail",label:"Boss1",detail:e.message}]})}
+  renderPreflight("Kiểm thử import Meshy · Boss1 v1",
+    results[0].rows);
+  setImportProgress(100,"Boss1 v1: "+(results[0].pass?"PASS":"FAIL")+
+    " · chọn tiếp Boss2 / soi_boss / Lệnh Hồ Sung GLB+FBX để kiểm từng file");
+  $("meshyTestFile").click();
+});
+$("meshyTestFile").addEventListener("change",async function(){
+  var files=Array.prototype.slice.call(this.files);this.value="";
+  if(!files.length)return;
+  var allRows=[],passCount=0;
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    setImportProgress(100*i/files.length,
+      "Kiểm thử import Meshy "+(i+1)+"/"+files.length+": "+f.name+"…");
+    await tick();
+    var r=await testImportBuffer(await f.arrayBuffer(),f.name);
+    if(r.pass)passCount++;
+    allRows.push({st:r.pass?"pass":"fail",
+      label:f.name+" ("+fmtMB(f.size)+")",
+      detail:r.model?bodyLabel(r.model)+" · "+r.model.jointCount+
+        " khớp · "+fmtInt(r.model.triCount)+" tris":"xem chi tiết dưới"});
+    r.rows.forEach(function(row){
+      allRows.push({st:row.st,label:"  "+row.label,detail:row.detail})});
+    renderPreflight("Kiểm thử import Meshy · "+passCount+"/"+
+      files.length+" file PASS",allRows);
+  }
+  setImportProgress(100,"Kiểm thử import Meshy xong: "+passCount+"/"+
+    files.length+" file PASS");
+  log("Kiểm thử import Meshy: "+passCount+"/"+files.length+" PASS",
+    passCount===files.length?"i":"w");
 });
 $("btnBoss1").addEventListener("click",function(){
   loadDefaultBoss1(true)});
@@ -455,21 +693,13 @@ $("btnBoss1").addEventListener("click",function(){
     e.preventDefault();
     this.classList.toggle("drag",ev==="dragover");
     if(ev==="drop"&&e.dataTransfer.files.length){
-      var f=e.dataTransfer.files[0];
-      f.arrayBuffer().then(function(buf){
-        return loadModelBuffer(buf,f.name,"kéo & thả")})
-      .then(function(){runTests()})
-      .catch(function(err){log("Import lỗi: "+err.message,"e")});}
+      importFile(e.dataTransfer.files[0],"kéo & thả");}
   });
   $("viewportWrap").addEventListener(ev,function(e){
     if(ev!=="drop"&&!e.dataTransfer)return;
     e.preventDefault();
     if(ev==="drop"&&e.dataTransfer.files.length){
-      var f=e.dataTransfer.files[0];
-      f.arrayBuffer().then(function(buf){
-        return loadModelBuffer(buf,f.name,"kéo & thả vào viewport")})
-      .then(function(){runTests()})
-      .catch(function(err){log("Import lỗi: "+err.message,"e")});}
+      importFile(e.dataTransfer.files[0],"kéo & thả vào viewport");}
   });});
 /* clip duration follows imported animation */
 $("clips").addEventListener("click",function(e){
@@ -483,34 +713,90 @@ function exportName(ext){
   var clip=isAnimClip(S.clip)?CLIP_LABEL[S.clip].toLowerCase()
     .replace(/[^a-z0-9]+/g,"_"):S.clip;
   return MODEL.name+"_"+clip+"."+ext}
+var EXP_ROLE_NAMES={
+  mixamo:{hips:"mixamorig:Hips",spine:"mixamorig:Spine",chest:"mixamorig:Chest",
+    neck:"mixamorig:Neck",head:"mixamorig:Head",shoulderL:"mixamorig:LeftShoulder",
+    armL:"mixamorig:LeftArm",foreL:"mixamorig:LeftForeArm",handL:"mixamorig:LeftHand",
+    shoulderR:"mixamorig:RightShoulder",armR:"mixamorig:RightArm",
+    foreR:"mixamorig:RightForeArm",handR:"mixamorig:RightHand",
+    upLegL:"mixamorig:LeftUpLeg",legL:"mixamorig:LeftLeg",footL:"mixamorig:LeftFoot",
+    toeL:"mixamorig:LeftToeBase",upLegR:"mixamorig:RightUpLeg",
+    legR:"mixamorig:RightLeg",footR:"mixamorig:RightFoot",toeR:"mixamorig:RightToeBase"},
+  v2fun:{hips:"Hips",spine:"Spine",chest:"Chest",neck:"Neck",head:"Head",
+    shoulderL:"LeftShoulder",armL:"LeftArm",foreL:"LeftForeArm",handL:"LeftHand",
+    shoulderR:"RightShoulder",armR:"RightArm",foreR:"RightForeArm",handR:"RightHand",
+    upLegL:"LeftUpLeg",legL:"LeftLeg",footL:"LeftFoot",toeL:"LeftToeBase",
+    upLegR:"RightUpLeg",legR:"RightLeg",footR:"RightFoot",toeR:"RightToeBase"},
+  ue5:{hips:"pelvis",spine:"spine_01",chest:"spine_03",neck:"neck_01",head:"head",
+    shoulderL:"clavicle_l",armL:"upperarm_l",foreL:"lowerarm_l",handL:"hand_l",
+    shoulderR:"clavicle_r",armR:"upperarm_r",foreR:"lowerarm_r",handR:"hand_r",
+    upLegL:"thigh_l",legL:"calf_l",footL:"foot_l",toeL:"ball_l",
+    upLegR:"thigh_r",legR:"calf_r",footR:"foot_r",toeR:"ball_r"}};
+EXP_ROLE_NAMES.unity=EXP_ROLE_NAMES.v2fun;
+function exportModelForTarget(target){
+  if(!target||target==="keep")return MODEL;
+  var clone=Object.assign({},MODEL);
+  clone.srcGLB=null;
+  var names={};
+  if(target==="meshy"){
+    MODEL.jointNodes.forEach(function(ni,j){
+      names[ni]="Bone_"+String(j).padStart(3,"0")});
+  }else{
+    var table=EXP_ROLE_NAMES[target]||{};
+    Object.keys(table).forEach(function(role){
+      if(MODEL.map[role]!==undefined)names[MODEL.map[role]]=table[role]});
+  }
+  clone.nodes=MODEL.nodes.map(function(n,i){
+    return names[i]?Object.assign({},n,{name:names[i]}):n});
+  return clone}
 async function doExport(kind){
   if(!MODEL){log("Chưa có model để export","w");return}
   var btn=$(kind==="glb"?"dlGlb":"dlFbx");
   btn.disabled=true;
+  var target=$("expTarget")?$("expTarget").value:"keep";
+  var fbxVer=$("expFbxVer")?+$("expFbxVer").value:7400;
   $("exportStatus").textContent="Đang bake clip "+
-    (CLIP_LABEL[S.clip]||S.clip)+" và xuất "+kind.toUpperCase()+"…";
+    (CLIP_LABEL[S.clip]||S.clip)+" và xuất "+kind.toUpperCase()+
+    (kind==="fbx"?" "+fbxVer:"")+" · chuẩn đích "+target+"…";
   await tick();
   try{
     var info=clipPoseFn(S.clip);
     var clipName=isAnimClip(S.clip)?info.label:S.clip;
+    var expModel=exportModelForTarget(target);
     var out=kind==="glb"?
-      MC.exportGLB(MODEL,info.fn,info.dur,30,clipName):
-      MC.exportFBX(MODEL,info.fn,info.dur,30,clipName);
+      MC.exportGLB(expModel,info.fn,info.dur,30,clipName):
+      MC.exportFBX(expModel,info.fn,info.dur,30,clipName,fbxVer);
+    /* re-import check before download */
+    var back=await parseModelBuffer(
+      out.bytes.buffer.slice(out.bytes.byteOffset,
+        out.bytes.byteOffset+out.bytes.byteLength),
+      "reimport_check."+kind);
+    var rows=checkImportedModel(back);
+    var failed=rows.filter(function(r){return r.st==="fail"});
     var blob=new Blob([out.bytes],
       {type:kind==="glb"?"model/gltf-binary":"application/octet-stream"});
     download(exportName(kind),blob);
     $("exportStatus").textContent="Đã xuất "+exportName(kind)+" · "+
-      fmtMB(out.bytes.length)+" · "+out.frames+" frame @30fps · "+
-      out.channels+" kênh xương"+
-      (out.curves?" · "+out.curves+" curve":"")+".";
+      fmtMB(MODEL.byteLength)+" → "+fmtMB(out.bytes.length)+" · "+
+      out.frames+" frame @30fps · "+out.channels+" kênh xương"+
+      (out.curves?" · "+out.curves+" curve":"")+
+      " · re-import "+(failed.length?"FAIL: "+failed.map(function(r){
+        return r.label}).join(", "):
+        "PASS ("+fmtInt(back.vertexCount)+" đỉnh, "+back.jointCount+
+        " khớp, "+bodyLabel(back)+")")+".";
+    renderPreflight("Export "+kind.toUpperCase()+" · re-import check · "+
+      exportName(kind),rows);
     log("Export "+kind.toUpperCase()+" xong: "+fmtMB(out.bytes.length)+
-      ", "+out.channels+" kênh animation","i");
+      ", "+out.channels+" kênh animation, re-import "+
+      (failed.length?"FAIL":"PASS"),failed.length?"w":"i");
   }catch(e){
     $("exportStatus").textContent="Export lỗi: "+e.message;
     log("Export "+kind.toUpperCase()+" lỗi: "+e.message,"e");
   }finally{btn.disabled=false}}
 $("dlGlb").addEventListener("click",function(){doExport("glb")});
 $("dlFbx").addEventListener("click",function(){doExport("fbx")});
+$("btnGoOptimize").addEventListener("click",function(){
+  $("optimizePanel").scrollIntoView({behavior:"smooth",block:"start"})});
 /* code synthesis includes model */
 var origProjectJSON=projectJSON,origDartCode=dartCode;
 projectJSON=function(){
@@ -575,11 +861,15 @@ async function runTests(){
         m.weightMaxErr.toExponential(1)+" · 0-weight "+
         m.zeroWeightVerts+" · NaN "+m.nanVerts}});
   await step("4 · Map xương Mixamo 21 khớp lõi",function(){
+    if(m.bodyType!=="humanoid")
+      return {st:"info",detail:bodyLabel(m)+
+        " · không ép template người 21 khớp"};
     var missing=MC.CORE.filter(function(r){
       return m.map[r[0]]===undefined}).map(function(r){return r[0]});
     return {st:m.mappedCount>=19?"pass":"fail",
       detail:m.mappedCount+"/21 khớp"+(missing.length?
-        " · thiếu: "+missing.join(", "):" · đủ Hips→Head, 2 tay, 2 chân")}});
+        " · thiếu: "+missing.join(", "):" · đủ Hips→Head, 2 tay, 2 chân")+
+        (m.mapMethod?" · "+m.mapMethod:"")}});
   await step("5 · Ngón tay & xương phụ",function(){
     return {st:"info",
       detail:m.fingerCount+" xương ngón tay"+
@@ -602,6 +892,9 @@ async function runTests(){
     await step("7."+(ci+1)+" · Retarget clip "+
       (CLIP_LABEL[clipNames[ci]]||clipNames[ci]),(function(clip){
       return function(){
+        if(m.bodyType!=="humanoid")
+          return {st:"info",detail:bodyLabel(m)+
+            " · giữ tư thế nghỉ gốc, clip người không áp dụng"};
         var info=clipPoseFn(clip);
         var an=MC.analyzeClip(m,info.fn,info.dur);
         var hand=Math.max(an.ranges.handL||0,an.ranges.handR||0);
@@ -639,8 +932,10 @@ async function runTests(){
       "roundtrip.glb");
     var anim=back.animations[back.animations.length-1];
     var ok=back.vertexCount===m.vertexCount&&
-      back.triCount===m.triCount&&back.jointCount===m.jointCount&&
-      anim&&Math.abs(anim.duration-exportInfo.dur)<0.05;
+      back.triCount===m.triCount&&
+      (m.bodyType!=="humanoid"||back.jointCount===m.jointCount)&&
+      (m.bodyType!=="humanoid"||
+        (anim&&Math.abs(anim.duration-exportInfo.dur)<0.05));
     return {st:ok?"pass":"fail",
       detail:fmtMB(out.bytes.length)+" · "+out.channels+" kênh xương · "+
         out.frames+" frame · import lại: "+fmtInt(back.vertexCount)+
@@ -664,9 +959,10 @@ async function runTests(){
         Math.hypot(A[12]-B[12],A[13]-B[13],A[14]-B[14]));});
     var anim=fbxModel.animations[0];
     var ok=fbxModel.triCount===m.triCount&&
-      fbxModel.jointCount===m.jointCount&&
-      fbxModel.mappedCount===m.mappedCount&&sizeErr<0.01&&
-      jointErr<0.01&&anim;
+      (m.bodyType!=="humanoid"||fbxModel.jointCount===m.jointCount)&&
+      (m.bodyType!=="humanoid"||
+        fbxModel.mappedCount===m.mappedCount)&&sizeErr<0.01&&
+      jointErr<0.01&&(m.bodyType!=="humanoid"||anim);
     return {st:ok?"pass":"fail",
       detail:fmtMB(out.bytes.length)+" FBX 7.4 · "+out.curves+
         " curve · import lại: "+fmtInt(fbxModel.vertexCount)+" đỉnh, "+
@@ -684,7 +980,9 @@ async function runTests(){
       out.bytes.byteOffset,out.bytes.byteOffset+out.bytes.byteLength),
       "fbx_to_glb.glb");
     var ok=back.triCount===fbxModel.triCount&&
-      back.jointCount===fbxModel.jointCount&&back.animations.length>0;
+      (m.bodyType!=="humanoid"||
+        (back.jointCount===fbxModel.jointCount&&
+         back.animations.length>0));
     return {st:ok?"pass":"fail",
       detail:fmtMB(out.bytes.length)+" · "+fmtInt(back.vertexCount)+
         " đỉnh · "+back.jointCount+" khớp · texture "+

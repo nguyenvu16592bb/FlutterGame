@@ -1,9 +1,10 @@
-# V2FUN Engine v2027 — v12
+# V2FUN Engine v2027 — v13
 
 Engine đa nền tảng Flutter / Mobile / Web / PC: rig, animation, game 3D,
-Mixamo, v2fun, video MoCap. Bản v12, chia module từ file export
-`v2fun-engine-v2027.html` (35,9 MB nguyên khối — base64 Boss1 bị lặp 2 lần
-trong export nên đã dedupe về 1 bản, giống v11) để đẩy lên GitHub theo đợt nhỏ.
+Mixamo, v2fun, video MoCap. Bản v13, chia module từ file export
+`v2fun-engine-v2027.html` (36,0 MB nguyên khối — base64 Boss1 bị lặp 2 lần
+trong export nên đã dedupe về 1 bản, giống v11/v12) để đẩy lên GitHub theo đợt nhỏ.
+Tiêu đề đầu trang: "AI Motion Capture & Video → 3D MoCap".
 
 ## Mở thử
 
@@ -38,6 +39,14 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
   nhược điểm, Python Character Test Suite (tải test_character.py thật),
   rig muscle/soft-body/spring, advanced IK, procedural Fish/Snake/Spider/
   Insect, retarget Mixamo↔UE5↔Unity↔MeshyRig↔v2fun, Rig QA điểm 0–100.
+- **v13 — MoCap thế hệ mới + sửa import Meshy + sửa Boss1 chạy ngược +
+  cân lại 3 cột:** multi-camera 2 góc (đồng bộ/triangulation), foot-lock,
+  floor contact, foot slide 54,9 → 0,2 cm/s (chuẩn CMU 2 cm/s), Animation
+  Lab (motion matching, warp, loop auto-close), thư viện CMU mở rộng;
+  sửa parser FBX (thứ tự Euler + TransformLink) để import được Boss2,
+  soi_boss quadruped, Lệnh Hồ Sung GLB/FBX 7400; đảo pha gối sửa Boss1
+  chạy ngược; Import/Export lên cột 1 sau viewport, CMU cột 3,
+  Auto-Rigger 9 Phase dưới cùng cột 3, MoCap QA + Rig Lab dưới cùng cột 1.
 - Giữ nguyên v7: Universal Auto-Rigger 9 phase, tầng trình duyệt ONNX/TFJS
   offline, viewport X-ray, 8 clip, timeline 7 track, import/export
   GLB/FBX, MoCap QA, Smart Size Optimizer, thư viện CMU.
@@ -63,6 +72,8 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
 - `js/11-convert-ui-autogen.js` — Convert UI + Auto Gen AI framework
 - `js/12-python-test-suite.js` — Python Character Test Suite (bản JS + tải .py thật)
 - `js/13-rig-nextgen.js` — Rig thế hệ mới (muscle/IK/procedural/retarget/QA)
+- `js/14-mocap-gen2.js` — Animation MoCap thế hệ mới (multi-camera, foot-lock,
+  Animation Lab, thư viện motion mở rộng, manifest HQ JSON)
 - `assets/boss1-part1..6.js` — model Boss1 mẫu, base64 chia 6 chunk
   (mỗi chunk ≤ 2,9 MB), JS lúc load ghép lại thành GLB rồi nạp như cũ.
   Link "Tải assets/boss1.glb" trong panel Flutter được JS gán lại từ

@@ -32,7 +32,15 @@ function blog(msg,cls){var b=$("buildLog");var div=document.createElement("div")
   div.lastChild?div.lastChild.textContent=msg:div.appendChild(document.createTextNode(msg));
   b.appendChild(div);while(b.children.length>40)b.removeChild(b.firstChild);b.scrollTop=b.scrollHeight}
 
-/* ---------- pose engine (FK) ---------- */
+/* ---------- pose engine (FK) ----------
+   Gait direction convention: character faces +Z (Boss1 toe/skirt-front
+   measured +Z in the GLB), leg/arm swing >0 = forward, lean >0 =
+   forward. With legL=sin(p) the left leg swings forward through
+   p=0 and is in stance through p=pi, so knee flexion must peak with
+   +cos(p) (swing), NOT -cos(p): the old sign bent the knee most in
+   mid-stance and pushed the contact foot forward (+1.97 m/s in Run),
+   which read as running backwards. Fixed in walk/run/sneak/mocap
+   fallback here and in gaitParams/genClip/silhouette generators. */
 function poseAt(clip,t){
   var A=S.amp*(S.mapAmp[clip]!==undefined?S.mapAmp[clip]/1.5:1);
   var P={legL:0,legR:0,kneeL:.08,kneeR:.08,armL:0,armR:0,elbL:.25,elbR:.25,lean:.05,bob:0,
@@ -44,10 +52,10 @@ function poseAt(clip,t){
   if(clip==="idle"){p=t*Math.PI*2/3;P.bob=Math.sin(p)*.012;P.armL=Math.sin(p)*.05;P.armR=-Math.sin(p)*.05;
     P.swayX=Math.sin(p*.5)*.02;P.lean=.02+Math.sin(p)*.015;P.elbL=P.elbR=.3}
   else if(clip==="walk"){p=t*Math.PI*2/.95;var s=Math.sin(p);
-    P.legL=s*.55*A;P.legR=-s*.55*A;P.kneeL=Math.max(.06,-Math.cos(p))*.85*A;P.kneeR=Math.max(.06,Math.cos(p))*.85*A;
+    P.legL=s*.55*A;P.legR=-s*.55*A;P.kneeL=Math.max(.06,Math.cos(p))*.85*A;P.kneeR=Math.max(.06,-Math.cos(p))*.85*A;
     P.armL=-s*.45*A;P.armR=s*.45*A;P.elbL=P.elbR=.45;P.bob=Math.abs(Math.cos(p))*.035;P.lean=.09;P.twist=s*.1}
   else if(clip==="run"){p=t*Math.PI*2/.62;var s2=Math.sin(p);
-    P.legL=s2*.95*A;P.legR=-s2*.95*A;P.kneeL=(.25+Math.max(0,-Math.cos(p))*1.25)*A;P.kneeR=(.25+Math.max(0,Math.cos(p))*1.25)*A;
+    P.legL=s2*.95*A;P.legR=-s2*.95*A;P.kneeL=(.25+Math.max(0,Math.cos(p))*1.25)*A;P.kneeR=(.25+Math.max(0,-Math.cos(p))*1.25)*A;
     P.armL=-s2*.8*A;P.armR=s2*.8*A;P.elbL=P.elbR=1.35;P.bob=Math.abs(Math.sin(p))*.09;P.lean=.3;P.twist=s2*.14;P.rootY=.03}
   else if(clip==="jump"){var u=(t%1.4)/1.4;var h=Math.sin(u*Math.PI);
     P.crouch=(u<.18||u>.85)?.5*A:.08;P.rootY=h*h*.62*A;P.bob=-P.crouch*.16;
@@ -68,7 +76,7 @@ function poseAt(clip,t){
     P.lean=.08+m.lean;P.bob=m.bob+Math.abs(Math.sin(p))*.03;P.swayX=m.lean*.35;
     P.armL=Math.sin(p)*(0.5+m.arm)*A;P.armR=-Math.sin(p)*(0.5+m.arm)*A;P.elbL=P.elbR=.7;
     P.legL=Math.sin(p)*.45*A;P.legR=-Math.sin(p)*.45*A;
-    P.kneeL=Math.max(.08,-Math.cos(p))*.8;P.kneeR=Math.max(.08,Math.cos(p))*.8;P.twist=m.lean*.6}}
+    P.kneeL=Math.max(.08,Math.cos(p))*.8;P.kneeR=Math.max(.08,-Math.cos(p))*.8;P.twist=m.lean*.6}}
   else if(clip==="kick"){var ku=(t%1.8)/1.8;
     var wind=Math.exp(-Math.pow((ku-.3)/.13,2));
     var strike=Math.exp(-Math.pow((ku-.52)/.15,2));
@@ -80,8 +88,8 @@ function poseAt(clip,t){
     P.bob=-.035-.05*wind+.025*strike;P.rootY=.02*strike}
   else if(clip==="sneak"){p=t*Math.PI*2/1.5;var ss=Math.sin(p);
     P.legL=ss*.62*A;P.legR=-ss*.62*A;
-    P.kneeL=.72+Math.max(0,-Math.cos(p))*.55*A;
-    P.kneeR=.72+Math.max(0,Math.cos(p))*.55*A;
+    P.kneeL=.72+Math.max(0,Math.cos(p))*.55*A;
+    P.kneeR=.72+Math.max(0,-Math.cos(p))*.55*A;
     P.armL=-ss*.32*A+.25;P.armR=ss*.32*A+.25;
     P.elbL=P.elbR=1.15;P.lean=.48;P.bob=-.17+Math.abs(Math.cos(p))*.018;
     P.swayX=ss*.025;P.twist=ss*.08;P.headPitch=-.22;P.armOut=.3}
@@ -1287,8 +1295,8 @@ async function extractSilhouette(o){
       p.elbL=p.elbR=.55+motion*.5;
       p.legL=Math.sin(phase)*(.25+motion*.75);
       p.legR=-Math.sin(phase)*(.25+motion*.75);
-      p.kneeL=Math.max(.1,-Math.cos(phase))*(.3+motion);
-      p.kneeR=Math.max(.1,Math.cos(phase))*(.3+motion);
+      p.kneeL=Math.max(.1,Math.cos(phase))*(.3+motion);
+      p.kneeR=Math.max(.1,-Math.cos(phase))*(.3+motion);
       p.armOutL=p.armOutR=clamp(.2+wid*.9,.15,1.5);
       p.armOut=p.armOutL;p.twist=p.lean*.5;
       raw.push({params:p,conf:.35+motion*.25,

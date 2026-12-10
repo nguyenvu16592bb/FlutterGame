@@ -1136,8 +1136,8 @@ function exportFBXBytes(m,version,animation){
 function gaitParams(t){
   var ph=Math.PI*2*t,s=Math.sin(ph),c=Math.cos(ph);
   return {legL:s*0.55,legR:-s*0.55,
-    kneeL:Math.max(0.06,-c)*0.85,
-    kneeR:Math.max(0.06,c)*0.85,
+    kneeL:Math.max(0.06,c)*0.85,
+    kneeR:Math.max(0.06,-c)*0.85,
     armL:-s*0.45,armR:s*0.45,elbL:0.45,elbR:0.45,
     bob:Math.abs(c)*0.035,swayX:s*0.02,lean:0.09,
     twist:s*0.1,armOut:0.16,legOutL:0.12,legOutR:0.12,
