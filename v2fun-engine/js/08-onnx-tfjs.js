@@ -18,7 +18,7 @@ var TF_WASM_PATH="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.2
 var KEYS=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
   "wristL","wristR","ankleL","ankleR","armOutL","armOutR",
   "legOutL","legOutR","lean","twist","headPitch","headYaw",
-  "bob","rootY","rootZ","swayX"];
+  "bob","rootY","rootZ","swayX","rootYaw"];
 var state={kind:null,name:"",size:0,backend:"",session:null,
   tfModel:null,bytes:null,url:"",loadMs:0};
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}

@@ -18,7 +18,7 @@ var ANG_KEYS=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
   "wristL","wristR","ankleL","ankleR",
   "lean","twist","headPitch","headYaw","armOut","armOutL","armOutR",
   "legOutL","legOutR"];
-var ALL_KEYS=ANG_KEYS.concat(["bob","swayX","rootY","rootZ","crouch"]);
+var ALL_KEYS=ANG_KEYS.concat(["bob","swayX","rootY","rootZ","crouch","rootYaw"]);
 var LIMITS={legL:[-1.35,2.3],legR:[-1.35,2.3],kneeL:[0,2.45],kneeR:[0,2.45],
   armL:[-2.6,3.05],armR:[-2.6,3.05],elbL:[0,2.6],elbR:[0,2.6],
   wristL:[-1.2,1.2],wristR:[-1.2,1.2],
@@ -47,7 +47,7 @@ var LAYER_KEYS={
 var NEUTRAL={legL:0,legR:0,kneeL:0.1,kneeR:0.1,armL:0,armR:0,elbL:0.3,
   elbR:0.3,wristL:0,wristR:0,ankleL:0,ankleR:0,lean:0.03,twist:0,headPitch:0,headYaw:0,armOut:0.2,
   armOutL:0.2,armOutR:0.2,legOutL:0,legOutR:0,bob:0,swayX:0,rootY:0,
-  rootZ:0,crouch:0};
+  rootZ:0,crouch:0,rootYaw:0};
 function rawParams(clip,t){
   var J=poseAt(clip,t);return J._params}
 function blendParams(a,b,w){
@@ -1776,14 +1776,19 @@ function applyOptPreset(name){
 function optProgress(u){
   var el=$("optProg");
   if(el)el.style.width=clamp(u*100,0,100).toFixed(0)+"%"}
-var optBusy=false;
+var optBusy=false,optCancel=false;
+$("btnOptCancel").addEventListener("click",function(){optCancel=true});
 async function exportOptimized(kind){
   var m=model();
   if(!m){$("optReport").textContent=
     "Chưa có model — import GLB/FBX hoặc dùng mẫu Boss1 trước.";return}
   if(optBusy)return;
-  optBusy=true;
+  optBusy=true;optCancel=false;
+  var optT0=performance.now();
+  var optElapsed=function(){
+    return ((performance.now()-optT0)/1000).toFixed(1)+"s"};
   $("btnOptGlb").disabled=true;$("btnOptFbx").disabled=true;
+  $("btnOptCancel").hidden=false;
   optProgress(0.08);
   var opts=readOptOpts();
   var info=window.__v2model.clipPoseFn(S.clip);
@@ -1800,12 +1805,14 @@ async function exportOptimized(kind){
         MC.exportFBX(m,info.fn,info.dur,30,clipName);
       baseline=baseOut.bytes.length;
     }catch(e){baseline=null}
+    if(optCancel)throw new Error("người dùng hủy");
     optProgress(0.3);
     var outBytes=null,verify="";
     if(kind==="glb"){
       var out=await buildOptimizedGLB(m,info.fn,info.dur,clipName,
         opts,recompressBrowser);
       outBytes=out.bytes;
+      if(optCancel)throw new Error("người dùng hủy");
       optProgress(0.75);
       var back=MC.parseGLB(outBytes.buffer.slice(
         outBytes.byteOffset,outBytes.byteOffset+outBytes.byteLength),
@@ -1869,6 +1876,7 @@ async function exportOptimized(kind){
         clipName);
       optProgress(0.6);
       var comp=await compressFBX(fbxOut.bytes,opts);
+      if(optCancel)throw new Error("người dùng hủy");
       outBytes=comp.bytes;
       if(opts.zlib)
         lines.push("Nén zlib FBX: "+comp.compressedCount+
@@ -1901,7 +1909,8 @@ async function exportOptimized(kind){
     var head="Đã xuất "+fileName+": "+fmtMB(outBytes.length)+
       (baseline?" (export thường "+fmtMB(baseline)+" → giảm "+
         pct.toFixed(1)+"%)":"")+
-      " · file gốc "+fmtMB(m.byteLength);
+      " · file gốc "+fmtMB(m.byteLength)+
+      " · nhân vật "+m.name+" · đã chạy "+optElapsed();
     $("optReport").textContent=[head].concat(lines)
       .concat([verify]).join("\n");
     if(window.__v2model.setExportStatus)
@@ -1912,11 +1921,18 @@ async function exportOptimized(kind){
       fmtMB(outBytes.length));
   }catch(e){
     optProgress(0);
-    $("optReport").textContent="Tối ưu lỗi: "+e.message;
-    log("Tối ưu "+kind.toUpperCase()+" lỗi: "+e.message,"e");
+    if(optCancel){
+      $("optReport").textContent="Đã hủy export "+kind.toUpperCase()+
+        " tối ưu của "+m.name+" sau "+optElapsed()+".";
+      log("Export tối ưu "+kind.toUpperCase()+" đã hủy","w");
+    }else{
+      $("optReport").textContent="Tối ưu lỗi: "+e.message;
+      log("Tối ưu "+kind.toUpperCase()+" lỗi: "+e.message,"e");
+    }
   }finally{
     optBusy=false;
     $("btnOptGlb").disabled=false;$("btnOptFbx").disabled=false;
+    $("btnOptCancel").hidden=true;
   }
 }
 

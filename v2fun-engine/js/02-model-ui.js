@@ -19,7 +19,8 @@ function paramsForClip(clip,t){
     c.legL=P.legR;c.legR=P.legL;c.kneeL=P.kneeR;c.kneeR=P.kneeL;
     c.armOutL=P.armOutR;c.armOutR=P.armOutL;
     c.legOutL=P.legOutR;c.legOutR=P.legOutL;
-    c.swayX=-P.swayX;c.twist=-P.twist;c.headYaw=-(P.headYaw||0);return c}
+    c.swayX=-P.swayX;c.twist=-P.twist;c.headYaw=-(P.headYaw||0);
+    c.rootYaw=-(P.rootYaw||0);return c}
   return P}
 function isAnimClip(clip){return /^anim\d+$/.test(clip)}
 function clipPoseFn(clip){
@@ -27,7 +28,8 @@ function clipPoseFn(clip){
     var anim=MODEL.animations[+clip.slice(4)];
     return {dur:Math.max(0.1,anim.duration),label:anim.name,
       fn:function(t,need){return MC.poseFromAnimation(MODEL,anim,t,need)}}}
-  return {dur:(clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:6,
+  return {dur:(clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:
+      (CLIP_DUR[clip]||6),
     label:CLIP_LABEL[clip]||clip,
     fn:function(t,need){
       return MC.computePose(MODEL,paramsForClip(clip,t),need)}}}
@@ -177,7 +179,7 @@ function setupGLBuffers(){
     img.src=url;
   }
   return true}
-var SKIN_TINT={xray:[0.55,0.8,1],robot:[0.85,0.9,1],ninja:[0.55,0.45,0.9],
+var SKIN_TINT={mannequin:[1,1,1],xray:[0.55,0.8,1],robot:[0.85,0.9,1],ninja:[0.55,0.45,0.9],
   ghost:[0.8,0.95,1],gold:[1,0.8,0.4],lava:[1,0.5,0.35]};
 function drawModel(){
   if(!MODEL||!GL||!glBuffers)return false;
@@ -374,6 +376,7 @@ function updateModelInfo(){
     MODEL.fingerCount+" xương ngón tay"+
     (MODEL.extraBones.length?", xương phụ "+MODEL.extraBones.join(", "):"")+
     ". Mọi clip retarget trực tiếp lên rig này.";
+  var es=$("exportSource");if(es)es.textContent=exportSourceText();
 }
 function refreshAnimClips(){
   var box=$("clips");
@@ -708,7 +711,42 @@ $("clips").addEventListener("click",function(e){
   S.dur=info.dur;$("scrub").max=info.dur;
   if(S.t>S.dur)S.t=0;
   syncTransport();});
+/* ---------- preset library filter + search ---------- */
+var clipFilterGroup="all";
+function applyClipFilter(){
+  var search=$("clipSearch"),count=$("clipCount");
+  var q=search?(search.value||"").trim().toLowerCase():"";
+  var n=0;
+  document.querySelectorAll("#clips .clip").forEach(function(b){
+    var g=b.dataset.group||"other";
+    var okG=clipFilterGroup==="all"||g===clipFilterGroup;
+    var okQ=!q||b.textContent.toLowerCase().indexOf(q)>=0||
+      (CLIP_LABEL[b.dataset.clip]||"").toLowerCase().indexOf(q)>=0;
+    var show=okG&&okQ;
+    b.style.display=show?"":"none";
+    if(show)n++});
+  if(count)count.textContent=n+" clip"}
+document.querySelectorAll("#clipFilters [data-fgroup]").forEach(function(b){
+  b.addEventListener("click",function(){
+    clipFilterGroup=b.dataset.fgroup;
+    document.querySelectorAll("#clipFilters [data-fgroup]").forEach(function(x){
+      var on=x===b;x.classList.toggle("on",on);
+      x.setAttribute("aria-pressed",on?"true":"false")});
+    applyClipFilter()})});
+if($("clipSearch"))$("clipSearch").addEventListener("input",applyClipFilter);
+applyClipFilter();
 /* ---------- export GLB / FBX ---------- */
+function isSampleModel(){
+  return !!MODEL&&/mẫu chuẩn/i.test(MODEL_SOURCE||"")}
+function exportSourceText(){
+  if(!MODEL)return "Chưa có model — import GLB/FBX của bạn hoặc chờ mẫu Boss1 nạp xong.";
+  if(isSampleModel())
+    return "Nguồn export: "+MODEL.name+" — ĐANG XUẤT MẪU BOSS1 MẶC ĐỊNH "+
+      "(bạn chưa import nhân vật nào). Import GLB/FBX ở ô trên để mọi nút export "+
+      "xuất đúng nhân vật của bạn.";
+  return "Nguồn export: "+MODEL.name+" — nhân vật bạn đã import ("+
+    MODEL_SOURCE+"). Mọi nút export trong trang xuất nhân vật này "+
+    "(mesh · texture · xương · clip đang chọn)."}
 function exportName(ext){
   var clip=isAnimClip(S.clip)?CLIP_LABEL[S.clip].toLowerCase()
     .replace(/[^a-z0-9]+/g,"_"):S.clip;
@@ -749,23 +787,54 @@ function exportModelForTarget(target){
   clone.nodes=MODEL.nodes.map(function(n,i){
     return names[i]?Object.assign({},n,{name:names[i]}):n});
   return clone}
+var expCancel=false,expTimer=null;
+function setExpProgress(pct,stepText){
+  var w=$("expProgWrap"),bar=$("expProg"),lab=$("expProgLabel");
+  if(w)w.hidden=false;
+  if(bar)bar.style.width=pct+"%";
+  if(lab){lab.dataset.step=stepText;
+    lab.textContent=pct+"% · "+stepText}}
 async function doExport(kind){
   if(!MODEL){log("Chưa có model để export","w");return}
+  if(expTimer){log("Đang có export chạy — chờ xong hoặc bấm Hủy","w");return}
   var btn=$(kind==="glb"?"dlGlb":"dlFbx");
-  btn.disabled=true;
+  var cancelBtn=$("btnExportCancel");
+  expCancel=false;
+  btn.disabled=true;if(cancelBtn)cancelBtn.hidden=false;
   var target=$("expTarget")?$("expTarget").value:"keep";
   var fbxVer=$("expFbxVer")?+$("expFbxVer").value:7400;
+  var srcNote=isSampleModel()?"mẫu Boss1 mặc định (chưa import nhân vật nào)":
+    "nhân vật đã import";
+  var t0=performance.now();
+  var elapsed=function(){return (performance.now()-t0)/1000};
+  expTimer=setInterval(function(){
+    var lab=$("expProgLabel");
+    if(lab&&lab.dataset.step)
+      lab.textContent=lab.textContent.split(" · đã chạy")[0]+
+        " · đã chạy "+elapsed().toFixed(1)+"s"},200);
+  var step=function(pct,txt){
+    setExpProgress(pct,txt+" · "+MODEL.name+" ("+srcNote+")")};
   $("exportStatus").textContent="Đang bake clip "+
     (CLIP_LABEL[S.clip]||S.clip)+" và xuất "+kind.toUpperCase()+
-    (kind==="fbx"?" "+fbxVer:"")+" · chuẩn đích "+target+"…";
-  await tick();
+    (kind==="fbx"?" "+fbxVer:"")+" · chuẩn đích "+target+
+    " · nguồn: "+MODEL.name+" ("+srcNote+")…";
   try{
+    step(8,"Bước 1/4 · Chuẩn bị clip "+(CLIP_LABEL[S.clip]||S.clip));
+    await tick();
+    if(expCancel)throw new Error("người dùng hủy");
     var info=clipPoseFn(S.clip);
     var clipName=isAnimClip(S.clip)?info.label:S.clip;
     var expModel=exportModelForTarget(target);
+    step(30,"Bước 2/4 · Bake "+Math.max(2,Math.round(info.dur*30))+
+      " frame @30fps + đóng gói "+kind.toUpperCase()+
+      (kind==="fbx"?" "+fbxVer:""));
+    await tick();
     var out=kind==="glb"?
       MC.exportGLB(expModel,info.fn,info.dur,30,clipName):
       MC.exportFBX(expModel,info.fn,info.dur,30,clipName,fbxVer);
+    if(expCancel)throw new Error("người dùng hủy");
+    step(64,"Bước 3/4 · Import lại file vừa xuất để đối chiếu mesh/xương/clip");
+    await tick();
     /* re-import check before download */
     var back=await parseModelBuffer(
       out.bytes.buffer.slice(out.bytes.byteOffset,
@@ -773,13 +842,17 @@ async function doExport(kind){
       "reimport_check."+kind);
     var rows=checkImportedModel(back);
     var failed=rows.filter(function(r){return r.st==="fail"});
+    if(expCancel)throw new Error("người dùng hủy");
+    step(88,"Bước 4/4 · Tải xuống "+exportName(kind));
     var blob=new Blob([out.bytes],
       {type:kind==="glb"?"model/gltf-binary":"application/octet-stream"});
     download(exportName(kind),blob);
+    step(100,"Xong · "+exportName(kind)+" · "+elapsed().toFixed(1)+"s");
     $("exportStatus").textContent="Đã xuất "+exportName(kind)+" · "+
       fmtMB(MODEL.byteLength)+" → "+fmtMB(out.bytes.length)+" · "+
       out.frames+" frame @30fps · "+out.channels+" kênh xương"+
       (out.curves?" · "+out.curves+" curve":"")+
+      " · nguồn "+MODEL.name+" ("+srcNote+")"+
       " · re-import "+(failed.length?"FAIL: "+failed.map(function(r){
         return r.label}).join(", "):
         "PASS ("+fmtInt(back.vertexCount)+" đỉnh, "+back.jointCount+
@@ -790,11 +863,138 @@ async function doExport(kind){
       ", "+out.channels+" kênh animation, re-import "+
       (failed.length?"FAIL":"PASS"),failed.length?"w":"i");
   }catch(e){
-    $("exportStatus").textContent="Export lỗi: "+e.message;
-    log("Export "+kind.toUpperCase()+" lỗi: "+e.message,"e");
-  }finally{btn.disabled=false}}
+    if(expCancel){
+      $("exportStatus").textContent="Đã hủy export "+kind.toUpperCase()+
+        " của "+MODEL.name+" sau "+elapsed().toFixed(1)+"s.";
+      setExpProgress(0,"Đã hủy export");
+      log("Export "+kind.toUpperCase()+" đã hủy","w");
+    }else{
+      $("exportStatus").textContent="Export lỗi: "+e.message;
+      log("Export "+kind.toUpperCase()+" lỗi: "+e.message,"e");
+    }
+  }finally{
+    clearInterval(expTimer);expTimer=null;
+    btn.disabled=false;if(cancelBtn)cancelBtn.hidden=true;
+    setTimeout(function(){
+      var w=$("expProgWrap");if(w)w.hidden=true;
+      var lab=$("expProgLabel");if(lab)lab.textContent=""},2500)}}
 $("dlGlb").addEventListener("click",function(){doExport("glb")});
 $("dlFbx").addEventListener("click",function(){doExport("fbx")});
+$("btnExportCancel").addEventListener("click",function(){expCancel=true});
+/* ---------- kiểm thử export trên nhân vật hiện tại ----------
+   Runs every character export path against MODEL (the imported
+   character, or the Boss1 sample when nothing was imported yet),
+   re-imports each output and compares verts/tris/joints/clips so
+   the user can prove exports carry THIS character, not a baked-in
+   sample. Results render into the preflight box. */
+async function runExportSelfTest(){
+  if(!MODEL){log("Chưa có model để kiểm thử export","w");return}
+  var m=MODEL,btn=$("btnExportSelfTest");
+  if(btn)btn.disabled=true;
+  var rows=[{st:"info",label:"Nhân vật đang kiểm: "+m.name,
+    detail:fmtInt(m.vertexCount)+" đỉnh · "+fmtInt(m.triCount)+
+      " tris · "+m.jointCount+" khớp · "+m.textureCount+" texture · "+
+      m.animations.length+" clip gốc · nguồn: "+MODEL_SOURCE+
+      (isSampleModel()?" (MẪU Boss1 — import nhân vật của bạn rồi chạy lại để kiểm đúng file của bạn)":"")}];
+  function bufOf(bytes){return bytes.buffer.slice(bytes.byteOffset,
+    bytes.byteOffset+bytes.byteLength)}
+  function cmpRow(label,back,size,strictVerts){
+    var vertsOk=strictVerts?back.vertexCount===m.vertexCount:
+      back.vertexCount>0;
+    var ok=vertsOk&&back.triCount===m.triCount&&
+      back.jointCount===m.jointCount&&(back.animations||[]).length>0;
+    return {st:ok?"pass":"fail",label:label,
+      detail:fmtMB(size)+" · import lại: "+fmtInt(back.vertexCount)+
+        " đỉnh · "+fmtInt(back.triCount)+" tris · "+back.jointCount+
+        " khớp · "+(back.animations||[]).length+" clip ("+
+        (back.animations||[]).map(function(a){return a.name}).join(", ")+
+        ")"+(ok?"":" · LỆCH so với gốc: "+fmtInt(m.vertexCount)+
+        " đỉnh / "+fmtInt(m.triCount)+" tris / "+m.jointCount+" khớp")}}
+  try{
+    var info=clipPoseFn(S.clip);
+    var clipName=isAnimClip(S.clip)?info.label:S.clip;
+    rows.push({st:"info",label:"Clip đang xuất",
+      detail:(CLIP_LABEL[S.clip]||S.clip)+" · "+info.dur.toFixed(2)+"s · bake 30fps"});
+    try{
+      var g=MC.exportGLB(m,info.fn,info.dur,30,clipName);
+      var gb=await parseModelBuffer(bufOf(g.bytes),"selftest.glb");
+      rows.push(cmpRow("1 · Export GLB (giữ mesh/texture/skin gốc + clip)",
+        gb,g.bytes.length,true));
+    }catch(e){rows.push({st:"fail",label:"1 · Export GLB",detail:e.message})}
+    await tick();
+    try{
+      var f7=MC.exportFBX(m,info.fn,info.dur,30,clipName,7300);
+      var fb7=await parseModelBuffer(bufOf(f7.bytes),"selftest.fbx");
+      rows.push(cmpRow("2 · Export FBX 7300",fb7,f7.bytes.length,false));
+    }catch(e){rows.push({st:"fail",label:"2 · Export FBX 7300",detail:e.message})}
+    await tick();
+    try{
+      var f4=MC.exportFBX(m,info.fn,info.dur,30,clipName,7400);
+      var fb4=await parseModelBuffer(bufOf(f4.bytes),"selftest.fbx");
+      rows.push(cmpRow("3 · Export FBX 7400",fb4,f4.bytes.length,false));
+    }catch(e){rows.push({st:"fail",label:"3 · Export FBX 7400",detail:e.message})}
+    await tick();
+    if(window.__pipeline&&window.__pipeline.exportPresetGLBBytes){
+      try{
+        var pm=window.__pipeline.exportPresetGLBBytes("mixamo");
+        var pmb=await parseModelBuffer(bufOf(pm.bytes),"selftest_mixamo.glb");
+        var okM=pmb.vertexCount===m.vertexCount&&
+          pmb.jointCount===m.jointCount&&pmb.mappedCount>=21&&
+          (pmb.animations||[]).length>0;
+        rows.push({st:okM?"pass":"fail",
+          label:"4 · Preset Mixamo GLB (mixamorig:*)",
+          detail:fmtMB(pm.bytes.length)+" · import lại: "+
+            fmtInt(pmb.vertexCount)+" đỉnh · "+pmb.jointCount+
+            " khớp · map "+pmb.mappedCount+"/21 · "+
+            (pmb.animations||[]).length+" clip"});
+      }catch(e){rows.push({st:"fail",label:"4 · Preset Mixamo GLB",detail:e.message})}
+      await tick();
+      try{
+        var pv=window.__pipeline.exportPresetGLBBytes("v2fun");
+        var pvb=await parseModelBuffer(bufOf(pv.bytes),"selftest_v2fun.glb");
+        var okV=pvb.vertexCount===m.vertexCount&&
+          pvb.jointCount===m.jointCount&&
+          (pvb.animations||[]).length>0&&pvb.roots.length===2;
+        rows.push({st:okV?"pass":"fail",
+          label:"5 · Preset v2fun GLB (roots [Hips, Mesh], skeleton=Hips)",
+          detail:fmtMB(pv.bytes.length)+" · import lại: "+
+            fmtInt(pvb.vertexCount)+" đỉnh · "+pvb.jointCount+
+            " khớp · roots ["+pvb.roots.map(function(i){
+              return pvb.nodes[i].name}).join(", ")+"] · "+
+            (pvb.animations||[]).length+" clip"});
+      }catch(e){rows.push({st:"fail",label:"5 · Preset v2fun GLB",detail:e.message})}
+      await tick();
+      try{
+        var bv=window.__pipeline.makePresetBVH();
+        var joints=(bv.text.match(/^\s*(?:ROOT|JOINT)\s+/gm)||[]).length;
+        var frames=+(bv.text.match(/Frames: (\d+)/)||[])[1];
+        rows.push({st:joints>=17&&frames>0?"pass":"fail",
+          label:"6 · Preset v2fun BVH",
+          detail:joints+" joint · "+frames+" frame · clip "+bv.info.clip});
+      }catch(e){rows.push({st:"fail",label:"6 · Preset v2fun BVH",detail:e.message})}
+    }else{
+      rows.push({st:"info",label:"4–6 · Preset Mixamo/v2fun",
+        detail:"pipeline preset chưa sẵn sàng — tải lại trang rồi thử lại"})}
+    await tick();
+    if(typeof makeBVH==="function"){
+      try{
+        var bvh=makeBVH();
+        var bj=(bvh.match(/^\s*(?:ROOT|JOINT)\s+/gm)||[]).length;
+        var bf=+(bvh.match(/Frames: (\d+)/)||[])[1];
+        rows.push({st:bj>=17&&bf>0?"pass":"fail",
+          label:"7 · Export BVH motion (Cross-Platform)",
+          detail:bj+" joint · "+bf+" frame · clip "+(CLIP_LABEL[S.clip]||S.clip)});
+      }catch(e){rows.push({st:"fail",label:"7 · Export BVH motion",detail:e.message})}
+    }
+    var passed=rows.filter(function(r){return r.st==="pass"}).length;
+    var failed=rows.filter(function(r){return r.st==="fail"}).length;
+    renderPreflight("Kiểm thử export · "+m.name+" · "+
+      passed+" PASS / "+failed+" FAIL",rows);
+    log("Kiểm thử export "+m.name+": "+passed+" PASS, "+failed+" FAIL",
+      failed?"w":"i");
+  }finally{if(btn)btn.disabled=false}}
+$("btnExportSelfTest").addEventListener("click",function(){
+  runExportSelfTest()});
 $("btnGoOptimize").addEventListener("click",function(){
   $("optimizePanel").scrollIntoView({behavior:"smooth",block:"start"})});
 /* code synthesis includes model */

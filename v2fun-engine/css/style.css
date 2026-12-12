@@ -39,7 +39,7 @@ a{color:var(--cyan)}
 /* ---------- layout ---------- */
 .wrap{max-width:1720px;margin:0 auto;padding:12px 14px 28px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 320px 330px;gap:12px;align-items:start}
-/* column order: 1 viewport + Import/Export right after it, existing panels, then MoCap QA + Rig Lab last · 2 controls/rig · 3 CMU library + other panels, Universal Auto-Rigger 9 Phase last */
+/* column order: 1 viewport + Preset Animations · Mixamo Library + Import/Export + AI Motion Capture & Video → 3D MoCap (incl. MoCap thế hệ mới + Video → Nhân vật CMU MoCap) right after it, existing panels, then MoCap QA + Rig Lab last · 2 controls/rig · 3 CMU library + other panels, Universal Auto-Rigger 9 Phase last */
 .col-center{order:1}.col-controls{order:2}.col-right{order:3}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -339,6 +339,10 @@ section[id],.docs{scroll-margin-top:118px}
 .clips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:7px;
   -webkit-overflow-scrolling:touch}
 .clips .clip{flex:0 0 auto}
+/* preset library grew to 39 clips: wrap into rows (with the group
+   filter + search above) instead of one 6000px scroll strip */
+#clips{flex-wrap:wrap;overflow-x:visible;overflow-y:visible}
+#clips .clip{flex:1 1 30%}
 .clips::-webkit-scrollbar{height:7px}
 .tl-scroll{overflow-x:auto;overflow-y:hidden;padding-bottom:7px;
   -webkit-overflow-scrolling:touch}
@@ -640,4 +644,35 @@ body.ws-compact .wrap{padding-top:6px}
 .mc-clip:hover,.mc-clip.on{border-color:var(--cyan);color:var(--txt)}
 .mc-clip b{color:var(--txt)}
 .mc-clip .meta{display:block;font-family:"JetBrains Mono",monospace;font-size:11px;margin-top:2px;word-break:break-word}
+
+
+/* ===== Video → Nhân vật CMU MoCap ===== */
+.vc-vidwrap{position:relative;border-radius:8px;overflow:hidden;background:#000}
+.vc-vidwrap video{border-radius:0}
+.vc-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vc-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.vc-side figure{margin:0;min-width:0}
+.vc-side figcaption{font-size:11px;color:var(--dim);text-align:center;margin-top:3px}
+.vc-skel{width:100%;aspect-ratio:7/8;display:block;background:#111;border:1px solid var(--line);border-radius:8px}
+.vc-obj{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0a0f16;
+  border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--txt);font-weight:600}
+.vc-obj.on{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.vc-obj .ava{width:38px;height:38px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#f4f4f4,#b9bdc4);color:#333;font-size:18px}
+.vc-obj .chk{margin-left:auto;color:var(--cyan);font-weight:700}
+.vc-transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.vc-time{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut)}
+.vc-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.vc-thumbs figure{margin:0;min-width:0}
+.vc-thumbs img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block;background:#0a1322}
+.vc-thumbs figcaption{font-size:10px;color:var(--dim);text-align:center;margin-top:2px}
+.vc-tgl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.vc-tgl .btn{flex:1 1 140px}
+.vc-tgl .btn[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan);background:#0d2b33}
+.vc-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.vc-scroll table{min-width:420px}
+@media (max-width:640px){
+  .vc-side{grid-template-columns:minmax(0,1fr)}
+  .vc-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 

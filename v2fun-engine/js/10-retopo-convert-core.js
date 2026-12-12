@@ -110,7 +110,7 @@ function finalize(m){
   m.extraBones=m.nodes.filter(function(n){
     return /skirt|hair|tail|cloth|ribbon/i.test(n.name)})
     .map(function(n){return n.name});
-  delete m._legAlign;delete m._legVerts;
+  delete m._legAlign;delete m._armAlign;delete m._legVerts;
   return m}
 function cloneModel(m){
   var c={name:m.name,format:m.format,byteLength:m.byteLength,

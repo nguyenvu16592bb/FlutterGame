@@ -207,13 +207,15 @@ function renderSourceInfo(){
   setStatus("Nguồn sẵn sàng: "+m.name+" · "+cls.label+
     " · "+fmt(m.jointCount)+" khớp · "+fmt(m.triCount)+" tris")}
 $("cvUseViewport").addEventListener("click",function(){
-  state.source=null;state.sourceLabel="Model viewport (Boss1 v1)";
+  var m=viewportModel();
+  state.source=null;
+  state.sourceLabel="Model viewport ("+(m?m.name:"chưa nạp")+")";
   renderSourceInfo()});
 $("cvUseSynthetic").addEventListener("click",function(){
   var m=viewportModel();
-  if(!m){setStatus("Chưa có Boss1 để tạo mẫu Meshy");return}
+  if(!m){setStatus("Chưa có model viewport để tạo mẫu Meshy");return}
   state.source=CV.syntheticMeshy(m);
-  state.sourceLabel="Mẫu tổng hợp Meshy Bone_000 từ Boss1 "+
+  state.sourceLabel="Mẫu tổng hợp Meshy Bone_000 từ "+m.name+" "+
     "(gỡ Neck + SmartRigArmature + Hips roll 178°)";
   renderSourceInfo()});
 $("cvFile").addEventListener("change",async function(){
@@ -664,7 +666,7 @@ $("cvMixTest").addEventListener("click",function(){
     {label:"Tạo mẫu Meshy Bone_000 từ Boss1",
      run:async function(){
        var m=viewportModel();
-       if(!m)throw new Error("Chưa có Boss1");
+       if(!m)throw new Error("Chưa có model viewport");
        state._synthetic=CV.syntheticMeshy(m);
        var cls=CV.classifySource(state._synthetic);
        return {ok:cls.kind==="meshy",
@@ -911,20 +913,63 @@ registerFeature({id:"flutterscene",title:"Flutter Scene",anchor:"ws-flutterscene
       "fsAllStats")]}});
 legacyFeature("mocap","AI MoCap","mocapPanel",function(){
   return [
-    {label:"Nạp mẫu võ thuật 144f + phân tích",
+    {label:"Trích motion thật từ video đã upload",weight:4,
+     run:async function(ctx){
+       if(!window.__mocap)
+         return {ok:false,label:"MoCap",
+           detail:"module chưa sẵn sàng"};
+       var st=window.__mocap.getState();
+       if(!st.hasVideo)
+         return {ok:null,
+           label:"Chưa có video — mẫu chỉ là demo",
+           detail:"Upload video ở panel AI MoCap rồi chạy lại "+
+             "Auto Gen AI: motion sẽ trích thật từ video đó "+
+             "(poseWorldLandmarks + root yaw). Bước dưới chỉ nạp "+
+             "mẫu demo procedural, không phải mocap từ video."};
+       /* real extraction path (same as btnAnalyze), with the
+          Auto Gen progress bar + cancel wired through */
+       var iv=setInterval(function(){
+         var bar=$("mocapProg");
+         var w=bar?parseFloat(bar.style.width)||0:0;
+         ctx.progress(Math.min(.98,w/100),
+           "Đang trích motion từ "+(st.currentName||"video"));
+         if(ctx.cancelled()&&window.__mocap.cancelAnalyze)
+           window.__mocap.cancelAnalyze();
+       },200);
+       var track=null;
+       try{track=await window.__mocap.analyzeCurrent()}
+       finally{clearInterval(iv)}
+       if(ctx.cancelled())throw {cancelled:true};
+       if(!track)
+         return {ok:false,label:"Trích video không thành công",
+           detail:"Đã có video nhưng trích lỗi (xem trạng thái "+
+             "panel AI MoCap). Không thay bằng mẫu demo để tránh "+
+             "motion không giống video."};
+       var a=track.analysis||window.__mocap.analyzeTrack(track);
+       return {ok:true,label:"Motion trích từ video thật",
+         detail:(st.currentName||"video")+" · "+
+           track.frames.length+" frame · "+f1(track.dur)+"s · "+
+           a.label+" · nhảy "+Math.round(a.maxRootY*100)+" cm"+
+           (track.hasRootYaw?" · xoay "+
+             Math.round(a.yawRangeDeg||0)+"°":"")+
+           " · đang phát trên nhân vật"}}},
+    {label:"Demo mẫu võ thuật (chỉ khi chưa có video)",
      run:async function(){
        if(!window.__mocap)
          return {ok:false,label:"MoCap",
            detail:"module chưa sẵn sàng"};
+       if(window.__mocap.getState().hasVideo)
+         return {ok:null,label:"Bỏ qua demo",
+           detail:"Đã có video — dùng motion trích thật ở bước "+
+             "trên, không nạp mẫu võ thuật dựng sẵn."};
        var track=window.__mocap.sampleMartialTrack();
-       var analysis=window.__mocap.analyzeTrack(track);
        window.__mocap.bakeTrack(track,
-         "Auto Gen AI mẫu võ thuật");
-       return {ok:track.frames.length>=100,
-         label:"Mẫu võ thuật 6s",
-         detail:track.frames.length+" frame · "+
-           f1(track.dur)+"s · phân tích "+
-           JSON.stringify(analysis).slice(0,140)}}}]});
+         "DEMO mẫu võ thuật procedural — chưa có video, "+
+         "không phải mocap từ video upload");
+       return {ok:null,label:"Demo mẫu võ thuật 6s",
+         detail:track.frames.length+" frame demo (đá/nhảy/đấm "+
+           "dựng sẵn). Upload video rồi chạy lại Auto Gen AI để "+
+           "lấy motion giống video của bạn."}}}]});
 legacyFeature("riglab","Rig Lab","rigLabPanel",function(){
   return [
     {label:"Phân tích rig Boss1",run:async function(){

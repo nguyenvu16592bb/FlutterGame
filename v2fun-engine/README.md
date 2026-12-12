@@ -1,7 +1,7 @@
-# V2FUN Engine v2027 — v13
+# V2FUN Engine v2027 — v14
 
 Engine đa nền tảng Flutter / Mobile / Web / PC: rig, animation, game 3D,
-Mixamo, v2fun, video MoCap. Bản v13, chia module từ file export
+Mixamo, v2fun, video MoCap. Bản v14, chia module từ file export
 `v2fun-engine-v2027.html` (36,0 MB nguyên khối — base64 Boss1 bị lặp 2 lần
 trong export nên đã dedupe về 1 bản, giống v11/v12) để đẩy lên GitHub theo đợt nhỏ.
 Tiêu đề đầu trang: "AI Motion Capture & Video → 3D MoCap".
@@ -47,6 +47,15 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
   soi_boss quadruped, Lệnh Hồ Sung GLB/FBX 7400; đảo pha gối sửa Boss1
   chạy ngược; Import/Export lên cột 1 sau viewport, CMU cột 3,
   Auto-Rigger 9 Phase dưới cùng cột 3, MoCap QA + Rig Lab dưới cùng cột 1.
+- **v14 — Video → Nhân vật CMU MoCap + vá tay T-pose + Auto Gen AI trích
+  video thật + export nhân vật import + Preset 39 clip:** panel Video →
+  Nhân vật CMU MoCap (CMU Mannequin mặc định, Boss1 Object B, skeleton
+  overlay tắt mặc định); vá tay armAlign đo bind từng model (hết tay
+  T-pose đứng yên); Auto Gen AI trích motion thật từ video đã upload
+  (poseWorldLandmarks, rootYaw xoay 360°), chưa có video báo rõ mẫu demo;
+  thứ tự panel Preset Animations → Import/Export → AI Motion Capture;
+  mọi đường export xuất đúng nhân vật đã import (kèm nút kiểm thử export);
+  thư viện Preset 39 clip (thêm 27 clip Punch/Kick/Combo/Attack procedural).
 - Giữ nguyên v7: Universal Auto-Rigger 9 phase, tầng trình duyệt ONNX/TFJS
   offline, viewport X-ray, 8 clip, timeline 7 track, import/export
   GLB/FBX, MoCap QA, Smart Size Optimizer, thư viện CMU.
@@ -74,6 +83,7 @@ base64). Cần mạng lần đầu cho Google Fonts; mọi tính năng chính ch
 - `js/13-rig-nextgen.js` — Rig thế hệ mới (muscle/IK/procedural/retarget/QA)
 - `js/14-mocap-gen2.js` — Animation MoCap thế hệ mới (multi-camera, foot-lock,
   Animation Lab, thư viện motion mở rộng, manifest HQ JSON)
+- `js/15-cmu-video.js` — Video → Nhân vật CMU MoCap
 - `assets/boss1-part1..6.js` — model Boss1 mẫu, base64 chia 6 chunk
   (mỗi chunk ≤ 2,9 MB), JS lúc load ghép lại thành GLB rồi nạp như cũ.
   Link "Tải assets/boss1.glb" trong panel Flutter được JS gán lại từ

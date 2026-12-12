@@ -409,7 +409,7 @@ function previewCmu(entry,goViewport){
       "CMU BVH retarget · "+entry.name);
   }else if(entry.clip==="mocap"&&window.__mocap){
     window.__mocap.bakeTrack(window.__mocap.sampleMartialTrack(),
-      "CMU preview · martial side-view sample");
+      "DEMO mẫu võ thuật procedural (CMU preview — không phải từ video)");
   }else if(entry.clip&&CLIP_LABEL[entry.clip]){
     S.clip=entry.clip;S.dur=entry.dur||6;$("scrub").max=S.dur;
     if(S.t>S.dur)S.t=0;
@@ -1306,13 +1306,13 @@ function normalizeHqFrame(frame){
   var keys=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
     "wristL","wristR","ankleL","ankleR","lean","bob","swayX","rootY",
     "rootZ","armOut","armOutL","armOutR","legOutL","legOutR","twist",
-    "headPitch","headYaw","crouch"];
+    "headPitch","headYaw","crouch","rootYaw"];
   if(!keys.some(function(k){return src[k]!==undefined}))return null;
   var out={legL:0,legR:0,kneeL:0.1,kneeR:0.1,armL:0,armR:0,
     elbL:0.35,elbR:0.35,wristL:0,wristR:0,ankleL:0,ankleR:0,
     lean:0.05,bob:0,swayX:0,rootY:0,rootZ:0,armOut:0.22,
     armOutL:0.22,armOutR:0.22,legOutL:0,legOutR:0,twist:0,
-    headPitch:0,headYaw:0,crouch:0};
+    headPitch:0,headYaw:0,crouch:0,rootYaw:0};
   keys.forEach(function(k){
     if(src[k]!==undefined)out[k]=num(src[k],out[k])});
   return out;

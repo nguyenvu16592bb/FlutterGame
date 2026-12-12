@@ -623,6 +623,64 @@ function legAlign(model){
       ((out.L.toeYaw||out.R.toeYaw)?0.005:0)));
   model._legAlign=out;
   return out}
+/* ---- bind-aware arm axes (armAlign) ----
+   poseDeltas used to rotate arm swing + elbow flexion about the FIXED
+   world X axis, with a hard-coded bind angle of 0.52 rad calibrated
+   on Boss1. That axis is parallel to a straight T-pose arm (upper arm
+   + forearm both ~ +/-X, wrist lever vs X = 0.000 m), so the
+   rotations were pure roll and the arms stayed frozen in T-pose
+   (measured on charchinhnam/charchinhnu: Run wrist-Z range 0.09 m,
+   elbow 153-156 deg, upper arm stuck at 69-75 deg from vertical).
+   Boss1 only worked because its bind is an A-pose (upper arm 35 deg
+   from vertical, wrist lever vs X = 0.465 m), so the same X rotations
+   swung its hanging forearm (Run wrist-Z 0.45 m, elbow 86 deg).
+   Legs already had this fix (legAlign measures the bind splay per
+   model); arms never did.
+   armAlign measures each model's rest arm directions (world) once and
+   caches them on the model, like _legAlign. Swing/flex axes are the
+   axis perpendicular to the arm AFTER the out-rotation, with the sign
+   chosen so a positive angle always moves the wrist forward (+Z).
+   armOut is absolute too: outDelta = P.armOut - bindOut, so the
+   T-pose clip (armOut 1.52) really shows a T-pose on any bind
+   (was 147 deg from vertical on T-pose models, now 87 deg).
+   Verified headless on Boss1 + charchinhnam + charchinhnu:
+   Boss1 Run wrist-Z 0.45 -> 0.46 m, elbow 86 -> 84-86 deg;
+   nam Run wrist-Z 0.09 -> 0.31 m, elbow 153-156 -> 103 deg. */
+function armAlign(model){
+  if(model._armAlign)return model._armAlign;
+  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],
+    a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+  function norm3(v){var l=Math.hypot(v[0],v[1],v[2])||1;
+    return [v[0]/l,v[1]/l,v[2]/l]}
+  function sub3(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+  function jpos(role){var i=model.map[role];
+    if(i===undefined||!model.restWorld[i])return null;
+    var w=model.restWorld[i];return [w[12],w[13],w[14]]}
+  function jdir(rA,rB){var a=jpos(rA),b=jpos(rB);
+    if(!a||!b)return null;return norm3(sub3(b,a))}
+  var out={};
+  ["L","R"].forEach(function(s){
+    var sh=jpos("arm"+s),el=jpos("fore"+s),wr=jpos("hand"+s);
+    var u=jdir("arm"+s,"fore"+s),f=jdir("fore"+s,"hand"+s);
+    var side={u:u||[s==="L"?1:-1,0,0],f:f||[0,-1,0],bindOut:0.96,
+      leverSwing:(sh&&wr)?sub3(wr,sh):[0.3,0,0],
+      leverFlex:(el&&wr)?sub3(wr,el):[0.25,0,0]};
+    if(u)side.bindOut=Math.acos(clamp(-u[1],-1,1));
+    out[s]=side});
+  model._armAlign=out;return out}
+function armAxisFrom(dir,lever){
+  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],
+    a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+  function norm3(v){var l=Math.hypot(v[0],v[1],v[2])||1;
+    return [v[0]/l,v[1]/l,v[2]/l]}
+  if(!dir||!lever)return [1,0,0];
+  var a=cross(dir,[0,0,1]);
+  if(Math.hypot(a[0],a[1],a[2])<0.1)a=[1,0,0];else a=norm3(a);
+  var v=cross(a,lever);
+  if(v[2]<0)a=[-a[0],-a[1],-a[2]];
+  return a}
+function rotZ(v,a){var c=Math.cos(a),s=Math.sin(a);
+  return [v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]]}
 function poseDeltas(model,P){
   /* quadruped / mesh-only: keep the authored rest pose, humanoid
      clip deltas would fold the horizontal spine and front legs */
@@ -639,11 +697,22 @@ function poseDeltas(model,P){
   add("neck",[1,0,0],(P.headPitch||0)*0.4-lean*0.1);
   add("head",[1,0,0],(P.headPitch||0)*0.6);
   add("head",[0,1,0],P.headYaw||0);
-  var outL=(P.armOutL===undefined?(P.armOut===undefined?0.16:P.armOut):P.armOutL)-0.52;
-  var outR=(P.armOutR===undefined?(P.armOut===undefined?0.16:P.armOut):P.armOutR)-0.52;
-  /* arms: raise/lower sideways (Z) first, then swing fwd/back (X) */
-  add("armL",[0,0,1],outL);add("armL",[1,0,0],-(P.armL||0));
-  add("armR",[0,0,1],-outR);add("armR",[1,0,0],-(P.armR||0));
+  /* armOut is absolute from vertical, so subtract the bind angle
+     measured by armAlign (Boss1 A-pose 35 deg, T-pose models 90 deg)
+     instead of the old Boss1-only constant 0.52 */
+  var aa=armAlign(model);
+  var outL=(P.armOutL===undefined?(P.armOut===undefined?0.16:P.armOut):P.armOutL)-aa.L.bindOut;
+  var outR=(P.armOutR===undefined?(P.armOut===undefined?0.16:P.armOut):P.armOutR)-aa.R.bindOut;
+  /* bind-aware arm axes: swing/flex about the axis perpendicular to
+     the arm after the out-rotation (see armAlign above); +angle
+     always moves the wrist forward, so the old minus signs flip */
+  var swL=armAxisFrom(rotZ(aa.L.u,outL),rotZ(aa.L.leverSwing,outL));
+  var flL=armAxisFrom(rotZ(aa.L.f,outL),rotZ(aa.L.leverFlex,outL));
+  var swR=armAxisFrom(rotZ(aa.R.u,-outR),rotZ(aa.R.leverSwing,-outR));
+  var flR=armAxisFrom(rotZ(aa.R.f,-outR),rotZ(aa.R.leverFlex,-outR));
+  /* arms: raise/lower sideways (Z) first, then swing fwd/back */
+  add("armL",[0,0,1],outL);add("armL",swL,(P.armL||0));
+  add("armR",[0,0,1],-outR);add("armR",swR,(P.armR||0));
   /* legs: legOut is absolute from vertical, so subtract the bind
      splay measured by legAlign (Boss1 thigh 14deg), but never go
      below the natural stance floor (Boss1 ~7deg): legOut=0 stands
@@ -654,10 +723,10 @@ function poseDeltas(model,P){
   var legOutR=Math.max(P.legOutR||0,la.R.stanceOut||0);
   add("upLegL",[0,0,1],la.L.side*(legOutL-la.L.thighOut));
   add("upLegR",[0,0,1],la.R.side*(legOutR-la.R.thighOut));
-  add("foreL",[1,0,0],-(P.elbL||0));
-  add("foreR",[1,0,0],-(P.elbR||0));
-  add("handL",[1,0,0],-(P.elbL||0)*0.12-(P.wristL||0));
-  add("handR",[1,0,0],-(P.elbR||0)*0.12-(P.wristR||0));
+  add("foreL",flL,(P.elbL||0));
+  add("foreR",flR,(P.elbR||0));
+  add("handL",flL,(P.elbL||0)*0.12+(P.wristL||0));
+  add("handR",flR,(P.elbR||0)*0.12+(P.wristR||0));
   add("upLegL",[1,0,0],-(P.legL||0));
   add("upLegR",[1,0,0],-(P.legR||0));
   /* shin frontal correction first (Z), then knee flexion (X), so the
@@ -690,7 +759,7 @@ function computePose(model,P,needLocals){
     var node=model.nodes[i],p=node.parent;
     var base=(p!==undefined&&p>=0)?
       mMul(world[p],model.restLocal[i]):model.restLocal[i].slice();
-    if(i===hipsIdx&&(offset[0]||offset[1]))
+    if(i===hipsIdx&&(offset[0]||offset[1]||offset[2]))
       base=mMul(mTrans(offset),base);
     var list=deltas[i];
     if(list&&list.length){
@@ -705,6 +774,17 @@ function computePose(model,P,needLocals){
     }
     world[i]=base;
   });
+  /* root yaw channel: rotate the whole posed character about the
+     hips vertical axis, so a 360deg spin in the video really turns
+     the character (limb deltas above are world-axis rotations, so
+     yawing only the hips bone would leave swings in the old frame).
+     rootYaw=0 faces +Z (toward camera); +rootYaw turns toward +X. */
+  var rootYaw=(P&&P.rootYaw)||0;
+  if(rootYaw&&hipsIdx!==undefined&&world[hipsIdx]){
+    var hp=[world[hipsIdx][12],0,world[hipsIdx][14]];
+    var RD=mMul(mTrans(hp),mMul(qMat(qAxis([0,1,0],rootYaw)),
+      mTrans([-hp[0],0,-hp[2]])));
+    world=world.map(function(w){return mMul(RD,w)});}
   /* floor lock: if the lowest ankle sinks below its rest height
      (mocap stance sank the mesh 3.6cm), lift the whole pose so the
      sole stays on the ground; airborne rootY poses are untouched */
@@ -2118,7 +2198,7 @@ function writeFBXBinary(roots,version){
 return {
   parseGLB:parseGLB,parseGLTFText:parseGLTFText,parseFBX:parseFBX,
   computePose:computePose,poseFromAnimation:poseFromAnimation,
-  legAlign:legAlign,legClearance:legClearance,
+  legAlign:legAlign,armAlign:armAlign,legClearance:legClearance,
   skinPositions:skinPositions,sampleTracks:sampleTracks,
   analyzeClip:analyzeClip,exportGLB:exportGLB,exportFBX:exportFBX,
   mapBones:mapBones,normName:normName,CORE:CORE,

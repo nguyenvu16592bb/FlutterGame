@@ -5,21 +5,191 @@ var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
 var lerp=function(a,b,t){return a+(b-a)*t};
 
 var S={clip:"run",t:0,dur:6,playing:true,loop:true,speed:1,amp:1,physics:.9,smooth:.5,
-  yaw:.55,pitch:.32,zoom:1,skin:"xray",template:"hero",platform:"Flutter",target:"Flutter App",
-  showSkeleton:true,showTrail:true,showGrid:true,spin:false,glow:.65,wire:.35,mirror:false,
+  yaw:.55,pitch:.32,zoom:1,skin:"mannequin",template:"hero",platform:"Flutter",target:"Flutter App",
+  showSkeleton:false,showTrail:false,showGrid:true,spin:false,glow:0,wire:0,mirror:false,
   boneOff:{armR:0,armL:0,legR:0,legL:0,spine:0,head:0},
   mapAmp:{run:1.5,jump:1.5,combat:1,dance:1,walk:1},
   mocap:{lean:0,bob:0,arm:.4,active:false},mocapTrack:null,mocapLive:null,
   frameY:.84,frameScale:.40,vpMode:"auto",codeTab:"dart",fps:0,drawCalls:0};
 var TEMPLATES={hero:{head:1,torso:1,limb:1,shoulder:1},chibi:{head:1.55,torso:.72,limb:.72,shoulder:.9},
   mech:{head:.9,torso:1.25,limb:1.05,shoulder:1.35},athlete:{head:.95,torso:1.05,limb:1.12,shoulder:1.1}};
-var SKINS={xray:{body:"rgba(70,160,255,.34)",edge:"#7cc4ff",joint:"#ffb03d",core:"#35e0d4"},
+var SKINS={mannequin:{body:"rgba(233,235,238,.96)",edge:"#b9bdc4",joint:"#ffb03d",core:"#35e0d4"},
+  xray:{body:"rgba(70,160,255,.34)",edge:"#7cc4ff",joint:"#ffb03d",core:"#35e0d4"},
   robot:{body:"rgba(160,175,200,.55)",edge:"#d7e3f4",joint:"#ff5d6c",core:"#2f9bff"},
   ninja:{body:"rgba(40,45,70,.75)",edge:"#8b5cf6",joint:"#ff5da2",core:"#ff5da2"},
   ghost:{body:"rgba(200,240,255,.28)",edge:"#c8f0ff",joint:"#ffffff",core:"#9be8ff"},
   gold:{body:"rgba(255,190,60,.45)",edge:"#ffd97a",joint:"#fff3c4",core:"#ff9a3d"},
   lava:{body:"rgba(255,90,40,.45)",edge:"#ffab7a",joint:"#ffe08a",core:"#ff5d3d"}};
-var CLIP_LABEL={idle:"IDLE",walk:"WALK",run:"RUN",jump:"JUMP",combat:"COMBAT COMBO",dance:"DANCE",mocap:"AI MOCAP",kick:"HIGH KICK",sneak:"SNEAK",hit:"HIT REACT",victory:"VICTORY",tpose:"T-POSE"};
+var CLIP_LABEL={idle:"IDLE",walk:"WALK",run:"RUN",jump:"JUMP",combat:"COMBAT COMBO",dance:"DANCE",mocap:"AI MOCAP",kick:"HIGH KICK",sneak:"SNEAK",hit:"HIT REACT",victory:"VICTORY",tpose:"T-POSE",
+jab:"JAB",cross:"CROSS",hook:"HOOK",uppercut:"UPPERCUT",punch3:"PUNCH COMBO ×3",spinpunch:"SPIN PUNCH",jumppunch:"JUMP PUNCH",
+frontkick:"FRONT KICK",sidekick:"SIDE KICK",roundhouse:"ROUNDHOUSE KICK",backkick:"BACK KICK",axekick:"AXE KICK",flyingkick:"FLYING KICK",spinkick:"SPIN KICK 360°",sweep:"LOW SWEEP",
+combo3:"COMBO 3 ĐÒN",combo5:"COMBO 5 ĐÒN",combolong:"COMBO VÕ THUẬT DÀI",swordcombo:"SWORD COMBO",spinjump:"SPIN JUMP KICK",
+block:"BLOCK",dodge:"DODGE",roll:"COMBAT ROLL",knockdown:"KNOCKDOWN",getup:"GET UP",guard:"FIGHTING STANCE",taunt:"TAUNT"};
+/* ---------- combat preset library (procedural, keyframed) ----------
+   Every clip below is generated in-browser from keyframes over the
+   shared param rig (same params poseAt/computePose consume, so arms
+   and legs follow each model's own armAlign/legAlign bind — no
+   T-pose freeze on imported characters). Strikes land in the first
+   third of the clip; combos chain hits back-to-back with no idle
+   gap. Keyframes are partial poses merged over the GUARD base;
+   spin clips specify rootYaw on every keyframe so the turn never
+   interpolates backwards. NOT downloaded from mixamo.com and no
+   AI server is called — pure procedural FK like the base clips. */
+var CLIP_DUR={jab:.9,cross:.9,hook:1,uppercut:1.1,punch3:1.8,spinpunch:1.4,jumppunch:1.3,
+frontkick:1.2,sidekick:1.3,roundhouse:1.3,backkick:1.3,axekick:1.5,flyingkick:1.4,spinkick:1.5,sweep:1.4,
+combo3:2.2,combo5:3.2,combolong:6,swordcombo:3,spinjump:1.8,
+block:1.6,dodge:1,roll:1.2,knockdown:2.4,getup:2,guard:2,taunt:2.2};
+var GUARD={legL:-.16,legR:.2,kneeL:.34,kneeR:.34,armL:.5,armR:.42,elbL:1.3,elbR:1.4,
+armOut:.4,lean:.15,twist:0,headPitch:0,headYaw:0,bob:0,rootY:-.045,rootZ:0,swayX:0,
+rootYaw:0,legOutL:.17,legOutR:.17,ankleL:0,ankleR:0,wristL:0,wristR:0};
+var CLIP_KEYS={
+jab:[[0,{}],[.15,{armL:.15,elbL:1.55,twist:-.15}],
+ [.3,{armL:1.55,elbL:.08,twist:.3,lean:.26,rootZ:.05}],
+ [.48,{armL:1.45,elbL:.18}],[.7,{armL:.65,elbL:1.15}],[1,{}]],
+cross:[[0,{}],[.15,{armR:.1,elbR:1.6,twist:.18}],
+ [.3,{armR:1.6,elbR:.07,twist:-.35,lean:.28,rootZ:.06,legR:-.05}],
+ [.48,{armR:1.5,elbR:.2}],[.7,{armR:.6,elbR:1.25}],[1,{}]],
+hook:[[0,{}],[.22,{armR:.85,elbR:1.55,armOutR:1.1,twist:-.42,lean:.18}],
+ [.42,{armR:1.2,elbR:1.3,armOutR:1.22,twist:.38,lean:.22,rootZ:.04}],
+ [.6,{armR:1.05,elbR:1.4,armOutR:1.1,twist:.2}],[.8,{armR:.6,elbR:1.45}],[1,{}]],
+uppercut:[[0,{}],[.25,{kneeL:.72,kneeR:.72,rootY:-.17,armR:-.32,elbR:1.95,lean:.32,twist:.15}],
+ [.5,{armR:1.18,elbR:.82,rootY:.02,kneeL:.24,kneeR:.24,lean:.04,twist:-.28,headPitch:-.1}],
+ [.68,{armR:1.05,elbR:1}],[.85,{armR:.6,elbR:1.3}],[1,{}]],
+punch3:[[0,{}],[.1,{armL:.18,elbL:1.55}],
+ [.2,{armL:1.55,elbL:.09,twist:.3,lean:.26,rootZ:.04}],
+ [.33,{}],[.43,{armR:1.6,elbR:.08,twist:-.35,lean:.28,rootZ:.06}],
+ [.56,{}],[.67,{armR:.9,elbR:1.5,armOutR:1.12,twist:-.42}],
+ [.79,{armR:1.2,elbR:1.3,armOutR:1.22,twist:.4,lean:.22}],[.9,{armR:.6,elbR:1.4}],[1,{}]],
+spinpunch:[[0,{rootYaw:0}],[.3,{rootYaw:-1.25,twist:-.3,armR:-.42,elbR:1.65,lean:.1}],
+ [.55,{rootYaw:-4.2,armR:1.35,elbR:.35,armOutR:1.02,lean:.22,twist:.2}],
+ [.75,{rootYaw:-6.28,armR:.62,elbR:1.25}],[1,{rootYaw:-6.28}]],
+jumppunch:[[0,{}],[.2,{kneeL:.82,kneeR:.82,rootY:-.15,armR:-.52,elbR:1.72,lean:.2}],
+ [.45,{rootY:.34,kneeL:.3,kneeR:.52,armR:1.62,elbR:.09,lean:.26,armL:-.62,elbL:.6,twist:-.2}],
+ [.64,{rootY:.12,armR:1.25,elbR:.5}],[.84,{rootY:-.07,kneeL:.62,kneeR:.62}],[1,{}]],
+frontkick:[[0,{}],[.22,{legR:.92,kneeR:1.92,lean:-.04,armL:.62,armR:-.42,elbR:1.1}],
+ [.42,{legR:1.52,kneeR:.12,lean:-.13,rootY:-.02,armL:.92,armR:-.72,twist:.16,ankleR:.5}],
+ [.58,{legR:1.46,kneeR:.2}],[.78,{legR:.82,kneeR:1.62}],[1,{}]],
+sidekick:[[0,{}],[.25,{legR:.52,kneeR:1.72,twist:-.32,armL:.7}],
+ [.48,{legR:.78,kneeR:.14,legOutR:1.32,lean:-.22,twist:-.52,armL:.85,armR:-.55,rootY:-.03,ankleR:.4}],
+ [.64,{legR:.74,kneeR:.2,legOutR:1.28}],[.84,{legR:.5,kneeR:1.5,legOutR:.5}],[1,{}]],
+roundhouse:[[0,{}],[.25,{legR:.72,kneeR:1.82,twist:-.36,rootYaw:-.5,armR:-.5}],
+ [.5,{legR:1.38,kneeR:.24,twist:.36,rootYaw:-1.05,legOutR:.52,lean:.06,armL:.92,armR:-.65,ankleR:.45}],
+ [.66,{legR:1.3,kneeR:.3,rootYaw:-.95}],[.86,{legR:.62,kneeR:1.5,rootYaw:-.35}],[1,{}]],
+backkick:[[0,{rootYaw:0}],[.3,{rootYaw:2.55,lean:.16,armL:.5,armR:.5}],
+ [.52,{rootYaw:3.14,legR:-1.38,kneeR:.14,lean:.52,armL:.72,armR:.72,elbL:.85,elbR:.85,rootY:-.02,headYaw:.5}],
+ [.68,{rootYaw:3.14,legR:-1.22,kneeR:.2}],
+ [.88,{rootYaw:4.6,legR:-.32,kneeR:1.25}],[1,{rootYaw:6.28}]],
+axekick:[[0,{}],[.35,{legR:1.92,kneeR:.34,lean:-.16,armL:.82,armR:-.62,rootY:-.02,ankleR:.3}],
+ [.55,{legR:2.16,kneeR:.1,lean:-.21,armOut:.5}],
+ [.72,{legR:.68,kneeR:.3,lean:.32,rootY:-.11,bob:-.045,armL:.4,armR:-.2}],
+ [.86,{legR:.18,kneeR:.85}],[1,{}]],
+flyingkick:[[0,{}],[.18,{kneeL:.86,kneeR:.86,rootY:-.16,armL:-.42,armR:-.42,lean:.18}],
+ [.42,{rootY:.42,legR:1.52,kneeR:.14,legL:-.52,kneeL:.92,lean:.13,armL:1.12,armR:-.82,armOut:.56,ankleR:.5}],
+ [.6,{rootY:.3,legR:1.36,kneeR:.3,legL:-.4}],
+ [.8,{rootY:-.06,kneeL:.72,kneeR:.72,legR:.5}],[1,{}]],
+spinkick:[[0,{rootYaw:0}],[.3,{rootYaw:-1.6,legR:.62,kneeR:1.72,twist:-.3,armR:-.5}],
+ [.52,{rootYaw:-3.6,legR:1.42,kneeR:.2,legOutR:.46,armL:.92,armR:-.72,lean:.06,ankleR:.45}],
+ [.7,{rootYaw:-5.2,legR:.82,kneeR:1.42}],[.88,{rootYaw:-6.28,legR:.1,kneeR:.5}],
+ [1,{rootYaw:-6.28}]],
+sweep:[[0,{rootYaw:0}],[.25,{rootYaw:-.8,kneeL:1.52,kneeR:.42,legR:.32,rootY:-.35,lean:.36,armL:.92,armR:-.32,elbL:.7}],
+ [.55,{rootYaw:-3.4,kneeL:1.42,kneeR:.24,legR:.56,legOutR:.52,rootY:-.37,lean:.3,armL:.7}],
+ [.8,{rootYaw:-5.6,kneeL:.92,kneeR:.62,rootY:-.2,legR:.3}],[1,{rootYaw:-6.28}]],
+combo3:[[0,{}],[.08,{armL:.18,elbL:1.55}],
+ [.17,{armL:1.55,elbL:.09,twist:.3,lean:.26,rootZ:.04}],
+ [.29,{}],[.39,{armR:1.6,elbR:.08,twist:-.35,lean:.28,rootZ:.06}],
+ [.51,{}],[.61,{legR:.92,kneeR:1.92,armL:.62,armR:-.42}],
+ [.73,{legR:1.52,kneeR:.12,lean:-.1,armL:.92,armR:-.72,ankleR:.5}],
+ [.87,{legR:.72,kneeR:1.55}],[1,{}]],
+combo5:[[0,{}],[.07,{armL:.18,elbL:1.55}],
+ [.14,{armL:1.55,elbL:.09,twist:.3,lean:.26}],
+ [.23,{}],[.31,{armR:1.6,elbR:.08,twist:-.35,lean:.28,rootZ:.05}],
+ [.4,{}],[.48,{armR:.9,elbR:1.5,armOutR:1.12,twist:-.42}],
+ [.57,{armR:1.2,elbR:1.3,armOutR:1.22,twist:.4,lean:.22}],
+ [.66,{legR:.72,kneeR:1.82,twist:-.3,armR:-.4}],
+ [.76,{legR:1.38,kneeR:.22,twist:.3,legOutR:.45,armL:.9,armR:-.65,ankleR:.45}],
+ [.86,{kneeL:.7,kneeR:.7,rootY:-.16,armR:-.3,elbR:1.9,lean:.3,legR:.2}],
+ [.95,{armR:1.18,elbR:.85,rootY:0,kneeL:.26,kneeR:.26,lean:.05,twist:-.26}],[1,{}]],
+combolong:[[0,{}],[.05,{armL:.18,elbL:1.55}],
+ [.1,{armL:1.55,elbL:.09,twist:.3,lean:.26}],
+ [.17,{}],[.23,{armR:1.6,elbR:.08,twist:-.35,lean:.28,rootZ:.05}],
+ [.3,{legR:.92,kneeR:1.92,armL:.62,armR:-.42}],
+ [.37,{legR:1.52,kneeR:.12,lean:-.1,armL:.92,armR:-.72,ankleR:.5}],
+ [.44,{rootYaw:0,legR:.62,kneeR:1.6}],
+ [.52,{rootYaw:-2.4,legR:.75,kneeR:1.75,twist:-.3,armR:-.5}],
+ [.6,{rootYaw:-4.6,legR:1.42,kneeR:.2,legOutR:.46,armL:.92,armR:-.72,ankleR:.45}],
+ [.68,{rootYaw:-6.28,legR:.5,kneeR:1.3}],
+ [.76,{rootYaw:-6.28,armR:.9,elbR:1.5,armOutR:1.12,twist:-.42}],
+ [.83,{rootYaw:-6.28,armR:1.2,elbR:1.3,armOutR:1.22,twist:.4,lean:.22}],
+ [.9,{rootYaw:-6.28,kneeL:.8,kneeR:.8,rootY:-.14,armR:-.5,elbR:1.7}],
+ [.96,{rootYaw:-6.28,rootY:.3,kneeL:.3,kneeR:.5,armR:1.6,elbR:.1,lean:.25,armL:-.6,elbL:.6}],
+ [1,{rootYaw:-6.28,rootY:-.045}]],
+swordcombo:[[0,{}],[.12,{armR:2.52,elbR:.24,armOutR:.52,twist:-.32,lean:-.06,armL:-.3,elbL:.9}],
+ [.24,{armR:.48,elbR:.34,twist:.52,lean:.36,rootZ:.06,armL:.3}],
+ [.38,{armR:1.92,elbR:.5,armOutR:1.12,twist:.42,armL:-.5}],
+ [.5,{armR:.88,elbR:.28,armOutR:.92,twist:-.56,lean:.26,rootZ:.04}],
+ [.64,{armR:.18,elbR:1.62,twist:-.22,armL:.2}],
+ [.76,{armR:1.66,elbR:.05,twist:.16,lean:.31,rootZ:.09,legR:-.16,armL:-.7,elbL:.5}],
+ [.9,{armR:.82,elbR:.92}],[1,{}]],
+spinjump:[[0,{rootYaw:0}],[.18,{rootYaw:0,kneeL:.86,kneeR:.86,rootY:-.16,armL:-.4,armR:-.4}],
+ [.45,{rootYaw:-2.6,rootY:.4,legR:1.42,kneeR:.2,legL:-.42,kneeL:.82,armL:1.02,armR:-.72,armOut:.52,ankleR:.5}],
+ [.65,{rootYaw:-5,rootY:.24,legR:.92,kneeR:1.22}],
+ [.85,{rootYaw:-6.28,rootY:-.06,kneeL:.62,kneeR:.62}],[1,{rootYaw:-6.28}]],
+block:[[0,{armL:.76,elbL:1.96,armR:.7,elbR:2.02,armOut:.27,lean:.1,kneeL:.42,kneeR:.42,rootY:-.06}],
+ [.2,{lean:-.07,rootY:-.1,armL:.86,elbL:2.06,armR:.8,elbR:2.12,headPitch:.14}],
+ [.38,{armL:.76,elbL:1.96,armR:.7,elbR:2.02,armOut:.27,lean:.08,rootY:-.06}],
+ [.56,{lean:-.04,rootY:-.09,armL:.84,elbL:2.04,armR:.78,elbR:2.1,headPitch:.1}],
+ [.76,{armL:.76,elbL:1.96,armR:.7,elbR:2.02,armOut:.27,lean:.1,rootY:-.06}],
+ [1,{armL:.76,elbL:1.96,armR:.7,elbR:2.02,armOut:.27,lean:.1,kneeL:.42,kneeR:.42,rootY:-.06}]],
+dodge:[[0,{}],[.3,{lean:-.52,headPitch:.32,rootY:-.13,kneeL:.62,kneeR:.62,swayX:-.15,armL:.32,armR:.3,twist:-.15}],
+ [.55,{lean:-.36,swayX:-.1,rootY:-.09}],[.8,{lean:-.1,swayX:-.03}],[1,{}]],
+roll:[[0,{}],[.25,{lean:.56,kneeL:1.32,kneeR:1.32,rootY:-.31,armL:1.22,armR:1.22,elbL:.62,elbR:.62,headPitch:.42}],
+ [.5,{lean:1.16,kneeL:1.92,kneeR:1.92,rootY:-.53,rootZ:.17,armL:1.82,armR:1.82,elbL:.32,elbR:.32,headPitch:.62}],
+ [.75,{lean:.52,kneeL:1.22,kneeR:1.12,rootY:-.27,rootZ:.05,armL:.8,armR:.8}],
+ [1,{}]],
+knockdown:[[0,{}],[.16,{lean:-.36,armL:1.42,armR:1.52,elbL:.42,elbR:.42,headPitch:-.42,rootY:-.09,rootZ:-.1,twist:.2}],
+ [.38,{lean:-1.06,rootY:-.43,rootZ:-.22,kneeL:1.12,kneeR:.92,legL:.36,legR:-.32,armL:2.32,armR:2.42,armOut:.82,headPitch:-.52}],
+ [.6,{lean:-1.12,rootY:-.46,rootZ:-.24,kneeL:1.05,kneeR:.88,legL:.3,legR:-.28,armL:2.26,armR:2.36,armOut:.8,headPitch:-.5}],
+ [1,{lean:-1.12,rootY:-.46,rootZ:-.24,kneeL:1.05,kneeR:.88,legL:.3,legR:-.28,armL:2.26,armR:2.36,armOut:.8,headPitch:-.5}]],
+getup:[[0,{lean:-1.12,rootY:-.46,rootZ:-.24,kneeL:1.05,kneeR:.88,legL:.3,legR:-.28,armL:2.26,armR:2.36,armOut:.8,headPitch:-.5}],
+ [.35,{lean:-.52,rootY:-.31,kneeL:1.52,kneeR:1.22,armL:1.22,armR:1.12,elbL:.82,elbR:.82,headPitch:-.2}],
+ [.62,{lean:.26,kneeL:.92,kneeR:.82,rootY:-.17,armL:.72,armR:.62,elbL:1.22,elbR:1.32}],
+ [.85,{lean:.18,kneeL:.45,kneeR:.45,rootY:-.07,armL:.55,armR:.47,elbL:1.32,elbR:1.42}],[1,{}]],
+guard:[[0,{}],[.25,{bob:.016,rootY:-.034,armL:.56,armR:.48,twist:.06,lean:.16}],
+ [.5,{bob:-.012,rootY:-.052,twist:-.06,armL:.47,armR:.54,lean:.14}],
+ [.75,{bob:.016,rootY:-.034,twist:.05,armL:.54,armR:.49,lean:.16}],[1,{}]],
+taunt:[[0,{}],[.2,{armR:.92,elbR:1.08,headYaw:.32,bob:.012,twist:.08}],
+ [.35,{armR:.96,elbR:1.78,headYaw:-.22}],
+ [.5,{armR:.92,elbR:1.05,headYaw:.26}],
+ [.65,{armR:.96,elbR:1.8,headYaw:-.16}],
+ [.82,{armL:.42,elbL:1.52,twist:.13,bob:.01}],[1,{}]]};
+function kfPose(u,keys){
+  function merged(kf){var o={};Object.keys(GUARD).forEach(function(k){o[k]=GUARD[k]});
+    Object.keys(kf).forEach(function(k){o[k]=kf[k]});return o}
+  var n=keys.length;
+  if(u<=keys[0][0])return merged(keys[0][1]);
+  if(u>=keys[n-1][0])return merged(keys[n-1][1]);
+  for(var i=0;i<n-1;i++){
+    var a=keys[i],b=keys[i+1];
+    if(u>=a[0]&&u<=b[0]){
+      var s=(u-a[0])/Math.max(1e-6,b[0]-a[0]);s=s*s*(3-2*s);
+      var pa=merged(a[1]),pb=merged(b[1]),out={};
+      Object.keys(pa).concat(Object.keys(pb)).forEach(function(k){
+        if(out[k]!==undefined)return;
+        var va=pa[k],vb=pb[k];
+        /* channels absent from GUARD (armOutL/R…) hold the
+           defined side's value instead of interpolating to NaN */
+        if(va===undefined)va=vb;
+        if(vb===undefined)vb=va;
+        out[k]=va+(vb-va)*s});
+      return out}}
+  return merged(keys[n-1][1])}
+function applyClipKeys(P,clip,t,A){
+  var D=CLIP_DUR[clip]||2,u=(t%D)/D,kp=kfPose(u,CLIP_KEYS[clip]);
+  Object.keys(kp).forEach(function(k){
+    if(k==="rootY"||k==="rootZ"||k==="bob"||k==="swayX"||k==="rootYaw")
+      P[k]=kp[k];
+    else if(GUARD[k]!==undefined)P[k]=GUARD[k]+(kp[k]-GUARD[k])*A;
+    else P[k]=kp[k]})}
 
 /* ---------- logging ---------- */
 function stamp(){var d=new Date();return d.toTimeString().slice(0,8)}
@@ -44,7 +214,7 @@ function blog(msg,cls){var b=$("buildLog");var div=document.createElement("div")
 function poseAt(clip,t){
   var A=S.amp*(S.mapAmp[clip]!==undefined?S.mapAmp[clip]/1.5:1);
   var P={legL:0,legR:0,kneeL:.08,kneeR:.08,armL:0,armR:0,elbL:.25,elbR:.25,lean:.05,bob:0,
-    swayX:0,rootY:0,armOut:.16,twist:0,headPitch:0,crouch:0,
+    swayX:0,rootY:0,rootYaw:0,armOut:.16,twist:0,headPitch:0,crouch:0,
     /* natural stance ~7deg: feet apart with a real gap, not glued
        at hip width and not splayed like the 14deg bind pose */
     legOutL:.12,legOutR:.12};
@@ -110,6 +280,7 @@ function poseAt(clip,t){
     P.legL=.18+vs*.12;P.legR=.18-vs*.12;
     P.kneeL=P.kneeR=.18+hop*.42;P.lean=-.06;P.twist=vs*.16;
     P.headPitch=-.14}
+  else if(CLIP_KEYS[clip]){applyClipKeys(P,clip,t,A)}
   else if(clip==="tpose"){P.armOut=1.52;P.elbL=P.elbR=0;P.lean=0;P.kneeL=P.kneeR=.02}
   function PunchLean(v){return v*.12}
   /* FK offsets from rig panel */
@@ -155,6 +326,12 @@ function buildJoints(P){
   var lL=leg(mir,P.legL,P.kneeL,P.legOutL),lR=leg(-mir,P.legR,P.kneeR,P.legOutR);
   J.hipL=lL[0];J.kneeL=lL[1];J.ankleL=lL[2];J.toeL=lL[3];
   J.hipR=lR[0];J.kneeR=lR[1];J.ankleR=lR[2];J.toeR=lR[3];
+  if(P.rootYaw){ /* same global yaw as computePose, for 2D/QA joints */
+    var cy=Math.cos(P.rootYaw),sy=Math.sin(P.rootYaw),
+        px=J.pelvis[0],pz=J.pelvis[2];
+    Object.keys(J).forEach(function(k){
+      var q=J[k],dx=q[0]-px,dz=q[2]-pz;
+      J[k]=[px+dx*cy+dz*sy,q[1],pz-dx*sy+dz*cy]});}
   J._params=P;
   return J;
 }
@@ -243,10 +420,10 @@ function draw(){
   ctx.fillStyle=grd;ctx.strokeStyle=skin.edge;ctx.lineWidth=1.6;
   ctx.shadowColor=skin.edge;ctx.shadowBlur=S.glow*18;
   ctx.beginPath();ctx.arc(PJ.head[0],PJ.head[1],hr,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-  /* visor eyes */
-  ctx.fillStyle=skin.core;
+  /* visor eyes (mannequin không mặt) */
+  if(S.skin!=="mannequin"){ctx.fillStyle=skin.core;
   [-1,1].forEach(function(s){ctx.beginPath();
-    ctx.arc(PJ.head[0]+s*hr*.34,PJ.head[1]-hr*.08,Math.max(2,hr*.11),0,Math.PI*2);ctx.fill()});
+    ctx.arc(PJ.head[0]+s*hr*.34,PJ.head[1]-hr*.08,Math.max(2,hr*.11),0,Math.PI*2);ctx.fill()});}
   /* skeleton joints + core */
   if(S.showSkeleton){JOINTS.forEach(function(n){
     ctx.fillStyle=skin.joint;ctx.shadowColor=skin.joint;ctx.shadowBlur=S.glow*16;
@@ -479,13 +656,15 @@ function makeBVH(){
   ]]]);
   joint("LeftUpLeg",[11,-3,0],"  ",[["LeftLeg",[0,-45,0],[["LeftFoot",[0,-44,0],[]]]]]);
   joint("RightUpLeg",[-11,-3,0],"  ",[["RightLeg",[0,-45,0],[["RightFoot",[0,-44,0],[]]]]]);
-  var bvhDur=(S.clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:6;
+  var bvhDur=(S.clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:
+    (CLIP_DUR[S.clip]||6);
   var bvhFrames=Math.max(2,Math.round(bvhDur*30));
   lines.push("}","MOTION","Frames: "+bvhFrames,"Frame Time: 0.0333333");
   for(var f=0;f<bvhFrames;f++){
     var J=poseAt(S.clip,f/30),P=J._params;
-    var row=[(J.pelvis[0]*100).toFixed(2),(J.pelvis[1]*100).toFixed(2),"0.00",
-      "0.00",deg(P.lean),deg(P.twist),
+    var row=[(J.pelvis[0]*100).toFixed(2),(J.pelvis[1]*100).toFixed(2),
+      ((J.pelvis[2]||0)*100).toFixed(2),
+      "0.00",deg(P.lean),deg((P.rootYaw||0)-P.twist*.6),
       "0.00",deg(P.lean*.5),"0.00",  "0.00",deg(P.lean*.3),deg(P.twist*.5),
       "0.00",deg(P.headPitch),"0.00", "0.00",deg(P.headPitch*.5),"0.00",
       deg(90-P.armOut*57.3),deg(-P.armL),"0.00", "0.00",deg(-P.elbL),"0.00", "0.00",deg(-(P.wristL||0)),"0.00",
@@ -507,7 +686,8 @@ function makeGLTF(){
     var node={name:n,translation:[+(c[0]-p[0]).toFixed(4),+(c[1]-p[1]).toFixed(4),+(c[2]-p[2]).toFixed(4)]};
     if(kids.length)node.children=kids;nodes.push(node)});
   var times=[],vals=[];
-  var gDur=(S.clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:6;
+  var gDur=(S.clip==="mocap"&&S.mocapTrack)?S.mocapTrack.dur:
+    (CLIP_DUR[S.clip]||6);
   for(var f=0;f<=Math.round(gDur*10);f++){var J=poseAt(S.clip,f/10);times.push(+(f/10).toFixed(2));
     vals.push(+J.pelvis[0].toFixed(4),+J.pelvis[1].toFixed(4),+J.pelvis[2].toFixed(4))}
   function b64(arr,type){var buf=new (type==="f32"?Float32Array:Uint8Array)(arr);
@@ -525,9 +705,13 @@ function makeGLTF(){
     accessors:[{bufferView:0,componentType:5126,count:times.length,type:"SCALAR",min:[0],max:[gDur]},
       {bufferView:1,componentType:5126,count:times.length,type:"VEC3"}]},null,2);
 }
+function curModelBase(){
+  var m=window.__v2model?window.__v2model.get():null;
+  return m?m.name.replace(/\.[^.]+$/,"")
+    .replace(/[^A-Za-z0-9_.-]+/g,"_"):"v2fun"}
 $("dlBvh").addEventListener("click",function(){blog("Đang bake BVH @30fps từ clip "+S.clip+"…");
-  setTimeout(function(){download("v2fun_"+S.clip+".bvh",makeBVH());log("Xuất BVH clip "+S.clip+" xong","i")},60)});
-$("dlGltf").addEventListener("click",function(){download("v2fun_"+S.clip+"_rig.gltf",makeGLTF(),"model/gltf+json")});
+  setTimeout(function(){download(curModelBase()+"_"+S.clip+".bvh",makeBVH());log("Xuất BVH clip "+S.clip+" xong","i")},60)});
+$("dlGltf").addEventListener("click",function(){download(curModelBase()+"_"+S.clip+"_rig.gltf",makeGLTF(),"model/gltf+json")});
 $("dlDart").addEventListener("click",function(){download("v2fun_scene.dart",dartCode())});
 $("dlJson").addEventListener("click",function(){download("v2fun_project.json",projectJSON(),"application/json")});
 
@@ -542,12 +726,12 @@ var liveRecord=[],engines={},pendingResolve=null;
 var PARAM_KEYS=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
   "wristL","wristR","ankleL","ankleR",
   "lean","bob","swayX","rootY","rootZ","armOut","armOutL","armOutR",
-  "legOutL","legOutR","twist","headPitch","headYaw","crouch"];
+  "legOutL","legOutR","twist","headPitch","headYaw","crouch","rootYaw"];
 function defParams(){return {legL:0,legR:0,kneeL:.1,kneeR:.1,armL:0,armR:0,
   elbL:.35,elbR:.35,wristL:0,wristR:0,ankleL:0,ankleR:0,
   lean:.05,bob:0,swayX:0,rootY:0,rootZ:0,armOut:.22,
   armOutL:.22,armOutR:.22,legOutL:0,legOutR:0,twist:0,headPitch:0,
-  headYaw:0,crouch:0}}
+  headYaw:0,crouch:0,rootYaw:0}}
 function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
 function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],
@@ -560,21 +744,51 @@ function bend(a,b,c){var u=vnorm(sub(b,a)),v=vnorm(sub(c,b));
   return Math.acos(clamp(dot(u,v),-1,1))}
 /* MediaPipe pose indices: 0 nose,7/8 ears,11/12 shoulders,13/14 elbows,
    15/16 wrists,23/24 hips,25/26 knees,27/28 ankles,31/32 foot index */
-function landmarksToParams(lm,aspect,view){
+function landmarksToParams(lm,aspect,view,world){
   if(!lm||lm.length<33)return null;
-  var P=lm.map(function(p){return [(p.x-.5)*aspect,-(p.y-.5),
-    -(p.z||0)*aspect*.9]});
+  /* Pose comes from poseWorldLandmarks (metres, origin at hips)
+     whenever the engine provides them: normalized poseLandmarks z
+     is noisy (ankle z jumps +0.08..+0.45 in the sword video), which
+     bent knees 24-27deg wrong; world landmarks cut that to ~5deg.
+     Normalized landmarks are kept only for root/jump height in
+     processFrames. World axes: x image-right, y down, z away from
+     camera -> engine frame Q=[x,-y,-z] (y up, +z toward camera,
+     character left = +x when facing camera, matching the rig). */
+  var useWorld=!!(world&&world.length>=33&&
+    isFinite(world[11].x)&&isFinite(world[23].x)&&
+    Math.abs(world[11].x)+Math.abs(world[11].y)>1e-6);
+  var P=useWorld?world.map(function(q){return [q.x,-q.y,-(q.z||0)]})
+    :lm.map(function(q){return [(q.x-.5)*aspect,-(q.y-.5),
+      -(q.z||0)*aspect*.9]});
   var hipC=mid(P[23],P[24]),shC=mid(P[11],P[12]);
-  var U=vnorm(sub(shC,hipC),[0,1,0]);
-  /* view-aware body frame: in side view the shoulder line points at
-     the camera, so forward comes from the facing direction instead */
-  var torsoImg=Math.max(.05,Math.abs(((lm[11].y+lm[12].y)/2)-
-    ((lm[23].y+lm[24].y)/2)));
-  var shRatio=Math.abs(lm[11].x-lm[12].x)/torsoImg;
-  var mode=view==="auto"?(shRatio<.45?"side":
-    (shRatio>1.05?"front":"three")):view;
-  var F,Rr;
-  if(mode==="side"){
+  var torsoVec=sub(shC,hipC);
+  var U=vnorm(torsoVec,[0,1,0]);
+  /* torso frame from the 3D shoulder + hip lines (person's right),
+     orthonormalised against the torso up axis */
+  var rightRaw=[(P[12][0]-P[11][0])+(P[24][0]-P[23][0]),
+    (P[12][1]-P[11][1])+(P[24][1]-P[23][1]),
+    (P[12][2]-P[11][2])+(P[24][2]-P[23][2])];
+  var F,Rr,mode;
+  if(useWorld||vlen(rightRaw)>=.015){
+    F=vnorm(cross(U,rightRaw),[0,0,1]);
+    Rr=vnorm(cross(F,U),[1,0,0]);
+    if(useWorld){
+      /* per-frame view from metres: |right.x| ~1 facing camera,
+         ~0 in profile. The old image ratio shW/torso called the
+         whole sword clip "side" (0.43 < 0.45) though frame 1 is
+         front-facing, because it ignored aspect + chibi proportions. */
+      var facing=Math.abs(Rr[0]);
+      mode=facing>.75?"front":(facing<.38?"side":"three");
+    }else{
+      var torsoImg0=Math.max(.05,Math.abs(((lm[11].y+lm[12].y)/2)-
+        ((lm[23].y+lm[24].y)/2)));
+      var ratio0=Math.abs(lm[11].x-lm[12].x)*(aspect||1)/torsoImg0;
+      mode=view==="auto"?(ratio0<.42?"side":
+        (ratio0>.62?"front":"three")):view;
+    }
+  }else{
+    /* degenerate shoulder line (normalized landmarks, pure profile):
+       forward from facing direction in the image */
     var hipImgX=(lm[23].x+lm[24].x)/2;
     var toeDx=((lm[31].x-lm[27].x)+(lm[32].x-lm[28].x))/2;
     var faceDx=(lm[0].x-hipImgX)+toeDx*1.6;
@@ -583,13 +797,7 @@ function landmarksToParams(lm,aspect,view){
     var sign=faceDx<0?-1:1;
     var fRaw=[sign,0,0],d=dot(fRaw,U);
     F=vnorm([fRaw[0]-U[0]*d,fRaw[1]-U[1]*d,fRaw[2]-U[2]*d],[sign,0,0]);
-    Rr=cross(F,U);
-  }else{
-    var rightRaw=[(P[12][0]-P[11][0])+(P[24][0]-P[23][0]),
-      (P[12][1]-P[11][1])+(P[24][1]-P[23][1]),
-      (P[12][2]-P[11][2])+(P[24][2]-P[23][2])];
-    Rr=vlen(rightRaw)<.015?[1,0,0]:vnorm(rightRaw);
-    F=vnorm(cross(U,Rr),[0,0,1]);Rr=cross(F,U);
+    Rr=cross(F,U);mode="side";
   }
   function swingOut(a,b,side){
     var v=sub(b,a),f=dot(v,F),u=dot(v,U),r=dot(v,Rr);
@@ -628,8 +836,11 @@ function landmarksToParams(lm,aspect,view){
     pitchOf(P[27],P[31])),-.7,1.6);
   p.ankleR=clamp(normAngle(pitchOf(P[26],P[28])+Math.PI/2-
     pitchOf(P[28],P[32])),-.7,1.6);
-  var torso=sub(shC,hipC);
-  p.lean=clamp(Math.atan2(dot(torso,F),dot(torso,U)),-.55,1.05);
+  /* lean vs world up (the old atan2(dot(torso,F),dot(torso,U)) was
+     identically ~0 because U is the torso direction itself) */
+  var fH=vnorm([F[0],0,F[2]],[0,0,1]);
+  p.lean=clamp(Math.atan2(dot(torsoVec,fH),
+    Math.max(.05,torsoVec[1])),-.55,1.05);
   function yawOf(a,b,c,d){
     var u=vnorm(sub(b,a),Rr),v=vnorm(sub(d,c),Rr);
     return clamp(Math.atan2(dot(cross(u,v),U),dot(u,v)),-.9,.9)}
@@ -642,12 +853,22 @@ function landmarksToParams(lm,aspect,view){
   p.headYaw=yawOf(P[11],P[12],P[7],P[8]);
   p.crouch=clamp((p.kneeL+p.kneeR)/2-.15,0,1.2);
   p.armOut=(p.armOutL+p.armOutR)/2;
-  if(mode==="side"){
-    p.twist*=.35;p.headYaw*=.4;
-    p.armOutL*=.75;p.armOutR*=.75;
-    p.legOutL*=.6;p.legOutR*=.6;p.armOut=(p.armOutL+p.armOutR)/2;
-  }else if(mode==="front"){
-    p.armL*=.88;p.armR*=.88;p.legL*=.88;p.legR*=.88;
+  /* root yaw channel: facing direction in the camera frame, so a
+     360deg spin turns the character. Only from world landmarks;
+     normalized z is too noisy to trust for facing. Unwrapped in
+     processFrames. 0 = facing camera, + = turning toward image
+     right (engine +X), matching computePose rootYaw. */
+  p.rootYaw=useWorld?Math.atan2(F[0],F[2]):0;
+  if(!useWorld){
+    /* normalized-landmark fallback keeps the old view attenuation;
+       world landmarks need none (true 3D segment directions) */
+    if(mode==="side"){
+      p.twist*=.35;p.headYaw*=.4;
+      p.armOutL*=.75;p.armOutR*=.75;
+      p.legOutL*=.6;p.legOutR*=.6;p.armOut=(p.armOutL+p.armOutR)/2;
+    }else if(mode==="front"){
+      p.armL*=.88;p.armR*=.88;p.legL*=.88;p.legR*=.88;
+    }
   }
   var core=[0,11,12,13,14,15,16,23,24,25,26,27,28],conf=0;
   core.forEach(function(i){conf+=(lm[i].visibility===undefined?.8:
@@ -659,10 +880,65 @@ function landmarksToParams(lm,aspect,view){
     ankleL:lm[27].y,ankleR:lm[28].y,
     ankleXL:lm[27].x,ankleXR:lm[28].x,
     noseX:lm[0].x,toeDx:((lm[31].x-lm[27].x)+(lm[32].x-lm[28].x))/2,
-    shW:Math.abs(lm[11].x-lm[12].x),
+    shW:Math.abs(lm[11].x-lm[12].x),aspect:aspect||1,
+    view:mode,facingX:F[0],hasYaw:useWorld?1:0,
     torso:Math.max(.05,Math.abs(((lm[11].y+lm[12].y)/2)-
       ((lm[23].y+lm[24].y)/2)))};
-  return {params:p,conf:conf,root:root,mode:mode};
+  return {params:p,conf:conf,root:root,mode:mode,useWorld:useWorld};
+}
+/* median-5 despike + Savitzky-Golay (quadratic, window 5) smoothing
+   of a landmark series [{lm,world}|null] before conversion, so one
+   noisy frame cannot bend a knee/arm. Missing frames are filled
+   from the nearest detection for filtering, then restored null. */
+function filterLandmarkSeries(series){
+  var n=series.length;
+  if(n<3)return series;
+  function fillIdx(){
+    var idx=series.map(function(e,i){return e?i:-1});
+    var last=-1;
+    for(var i=0;i<n;i++){if(idx[i]>=0)last=idx[i];
+      else if(last>=0)idx[i]=last}
+    var nxt=-1;
+    for(var j=n-1;j>=0;j--){if(series[j])nxt=j;
+      else if(idx[j]<0)idx[j]=nxt}
+    return idx}
+  var fill=fillIdx();
+  if(fill[0]<0)return series;
+  function filterStream(key){
+    var src=fill.map(function(fi){
+      return series[fi]&&series[fi][key]?series[fi][key]:null});
+    if(!src[0])return null;
+    var m=src[0].length,sg=[-3,12,17,12,-3];
+    var med=src.map(function(pts,i){
+      if(!pts)return null;
+      return pts.map(function(q,k){
+        var o={x:q.x,y:q.y,z:q.z||0};
+        if(q.visibility!==undefined)o.visibility=q.visibility;
+        ["x","y","z"].forEach(function(c){
+          var vals=[];
+          for(var w=-2;w<=2;w++){
+            var e=src[clamp(i+w,0,n-1)];
+            if(e&&e[k])vals.push(e[k][c]||0)}
+          vals.sort(function(a,b){return a-b});
+          o[c]=vals[Math.floor(vals.length/2)]});
+        return o})});
+    return med.map(function(pts,i){
+      if(!pts)return null;
+      return pts.map(function(q,k){
+        var o={x:q.x,y:q.y,z:q.z};
+        if(q.visibility!==undefined)o.visibility=q.visibility;
+        ["x","y","z"].forEach(function(c){
+          var sum=0;
+          for(var w=-2;w<=2;w++){
+            var e=med[clamp(i+w,0,n-1)];
+            sum+=sg[w+2]*((e&&e[k])?e[k][c]||0:q[c])}
+          o[c]=sum/35});
+        return o})})}
+  var lmF=filterStream("lm"),worldF=filterStream("world");
+  return series.map(function(e,i){
+    if(!e)return null;
+    return {lm:lmF&&lmF[i]?lmF[i]:e.lm,
+      world:worldF&&worldF[i]?worldF[i]:e.world}});
 }
 function handCurl(hand){
   if(!hand||hand.length<21)return null;
@@ -691,40 +967,81 @@ function processFrames(raw,opts){
     else if(frames[j]===null&&nextGood!==null)
       frames[j]=Object.assign({},raw[nextGood].params)}
   frames=frames.map(function(f){return f||defParams()});
+  /* unwrap root yaw so a 360deg spin is continuous (+-pi wrap in
+     atan2 would otherwise snap the character back mid-spin) */
+  var hasRootYaw=raw.some(function(r){
+    return r&&r.root&&r.root.hasYaw});
+  if(hasRootYaw){
+    for(var yi=1;yi<n;yi++){
+      var yd=frames[yi].rootYaw-frames[yi-1].rootYaw;
+      while(yd>Math.PI){frames[yi].rootYaw-=2*Math.PI;yd-=2*Math.PI}
+      while(yd<-Math.PI){frames[yi].rootYaw+=2*Math.PI;yd+=2*Math.PI}}}
   var roots=raw.map(function(r){return r?r.root:null});
   var goodRoots=roots.filter(Boolean);
-  var baseHipY=percentile(goodRoots.map(function(r){return r.y}),.9);
-  var groundY=percentile(goodRoots.map(function(r){
-    return Math.max(r.ankleL,r.ankleR)}),.95);
+  /* ground = median lowest-ankle height (robust to jump/kick
+     frames; the old p95 + max(rise,clear) read a crouch stance as
+     +0.12m airborne and the jump as 0.886m vs 0.305m true) */
+  var groundY=median(goodRoots.map(function(r){
+    return Math.max(r.ankleL,r.ankleR)}));
   var personH=median(goodRoots.map(function(r){return r.h}))||.8;
   var scale=clamp(1.65/personH,.8,3.2);
   var medHipX=median(goodRoots.map(function(r){return r.x}));
+  /* standing hip height reference from grounded frames only */
+  var groundedHip=goodRoots.filter(function(r){
+    return (groundY-Math.max(r.ankleL,r.ankleR))*scale<.04})
+    .map(function(r){return (groundY-r.y)*scale});
+  var refHipH=groundedHip.length?
+    percentile(groundedHip,.85):
+    percentile(goodRoots.map(function(r){
+      return (groundY-r.y)*scale}),.85);
   var facingSign=1;
   if(goodRoots.length){
-    var noseDx=median(goodRoots.map(function(r){return r.noseX-r.x}));
-    var toeDx=median(goodRoots.map(function(r){return r.toeDx||0}));
-    facingSign=(noseDx+toeDx*1.6)<0?-1:1;}
+    var headRoots=goodRoots.slice(0,12);
+    if(headRoots.some(function(r){return r.hasYaw})){
+      var fx=median(headRoots.map(function(r){return r.facingX||0}));
+      facingSign=fx<0?-1:1;
+    }else{
+      var noseDx=median(goodRoots.map(function(r){return r.noseX-r.x}));
+      var toeDx=median(goodRoots.map(function(r){return r.toeDx||0}));
+      facingSign=(noseDx+toeDx*1.6)<0?-1:1;}}
   var detectedView=opts.view||"auto";
   if(detectedView==="auto"&&goodRoots.length){
-    var ratio=median(goodRoots.map(function(r){return r.shW/r.torso}));
-    detectedView=ratio<.45?"side":(ratio>1.05?"front":"three");
+    /* view of the opening frames (per-frame, from world landmarks
+       when available) — a whole-clip median mislabels spins */
+    var headViews=goodRoots.slice(0,12)
+      .map(function(r){return r.view}).filter(Boolean);
+    if(headViews.length){
+      var counts={};
+      headViews.forEach(function(v){counts[v]=(counts[v]||0)+1});
+      detectedView=Object.keys(counts).sort(function(a,b){
+        return counts[b]-counts[a]})[0];
+    }else{
+      var ratio=median(goodRoots.map(function(r){
+        return r.shW*(r.aspect||1)/r.torso}));
+      detectedView=ratio<.42?"side":(ratio>.62?"front":"three");
+    }
   }
   frames.forEach(function(p,i){
     var r=roots[i];
     if(r){
-      var rise=(baseHipY-r.y)*scale;
-      var clear=(groundY-Math.max(r.ankleL,r.ankleR))*scale;
-      var airborne=clear>.045;
-      p.rootY=clamp(Math.max(rise,clear*.85),0,.9);
-      if(opts.floorLock&&!airborne)p.rootY*=.22;
-      p.bob=clamp(Math.min(0,rise)*.75,-.2,0);
+      /* jump height = min(hip rise, lowest-foot rise): a crouch
+         (hips down, feet planted) and a high kick (one foot up,
+         hips level) both give ~0; only a real jump lifts both.
+         Normalized landmarks are used only for this height. */
+      var hipRise=(groundY-r.y)*scale-refHipH;
+      var feetRise=(groundY-Math.max(r.ankleL,r.ankleR))*scale;
+      var jump=clamp(Math.min(hipRise,feetRise),0,.9);
+      var airborne=jump>.04;
+      p.rootY=airborne?jump:0;
+      if(opts.floorLock&&!airborne)p.rootY=0;
+      p.bob=airborne?0:clamp(hipRise,-.25,.02);
       var dx=(r.x-medHipX)*scale;
       if(opts.rootMode==="travel"){
         if(detectedView==="side"){p.rootZ=clamp(dx*facingSign,-1.4,1.4);
           p.swayX=0}
         else{p.swayX=clamp(dx,-1.2,1.2);p.rootZ=0}
       }else{p.swayX=clamp(dx*.15,-.12,.12);p.rootZ=0}
-      p._air=airborne?1:0;p._clear=clear;
+      p._air=airborne?1:0;p._clear=feetRise;
     }
     if(opts.bodyScope==="upper"){
       p.legL=.06;p.legR=-.06;p.kneeL=p.kneeR=.14;
@@ -741,7 +1058,7 @@ function processFrames(raw,opts){
   /* despike: median-of-3 on angular keys */
   if(opts.despike){
     var angKeys=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
-      "wristL","wristR","ankleL","ankleR",
+      "wristL","wristR","ankleL","ankleR","rootYaw","headYaw",
       "armOutL","armOutR","legOutL","legOutR","lean","twist"];
     for(var d=1;d<n-1;d++)angKeys.forEach(function(k){
       var m=median([frames[d-1][k],frames[d][k],frames[d+1][k]]);
@@ -765,7 +1082,10 @@ function processFrames(raw,opts){
   if(radius>0&&n>2){
     var src=frames.map(function(p){return Object.assign({},p)});
     frames.forEach(function(p,i){
+      /* rootY/bob excluded: landmarks are already median+SG
+         filtered, and triangular smoothing shaves the jump peak */
       PARAM_KEYS.forEach(function(k){
+        if(k==="rootY"||k==="bob")return;
         var sum=0,wsum=0;
         for(var o=-radius;o<=radius;o++){
           var idx=clamp(i+o,0,n-1),w=radius+1-Math.abs(o);
@@ -783,19 +1103,27 @@ function processFrames(raw,opts){
       t=p.ankleL;p.ankleL=p.ankleR;p.ankleR=t;
       t=p.armOutL;p.armOutL=p.armOutR;p.armOutR=t;
       t=p.legOutL;p.legOutL=p.legOutR;p.legOutR=t;
-      p.swayX=-p.swayX;p.twist=-p.twist;p.headYaw=-p.headYaw;});
+      p.swayX=-p.swayX;p.twist=-p.twist;p.headYaw=-p.headYaw;
+      p.rootYaw=-(p.rootYaw||0);});
   }
   if(opts.loopBlend&&n>fps){
     var blendN=Math.min(n-1,Math.round(fps*.4));
     for(var b=0;b<blendN;b++){
       var idx2=n-blendN+b,u=(b+1)/(blendN+1);
       PARAM_KEYS.forEach(function(k){
-        frames[idx2][k]=lerp(frames[idx2][k],frames[0][k],u*.85)});}
+        var target=frames[0][k]||0;
+        if(k==="rootYaw") /* blend to nearest equivalent angle */
+          target+=2*Math.PI*Math.round(
+            ((frames[idx2][k]||0)-target)/(2*Math.PI));
+        frames[idx2][k]=lerp(frames[idx2][k]||0,target,u*.85)});}
   }
   frames.forEach(function(p){delete p._air;delete p._clear});
   var confs=raw.filter(Boolean).map(function(r){return r.conf});
+  var yawVals=frames.map(function(p){return p.rootYaw||0});
   return {frames:frames,fps:fps,dur:n/fps,detectedView:detectedView,
-    facingSign:facingSign,
+    facingSign:facingSign,hasRootYaw:hasRootYaw,
+    yawRangeDeg:hasRootYaw?(Math.max.apply(null,yawVals)-
+      Math.min.apply(null,yawVals))*180/Math.PI:0,
     personH:personH,conf:confs.length?
       confs.reduce(function(a,b){return a+b},0)/confs.length:0,
     detected:raw.filter(Boolean).length,total:n};
@@ -859,10 +1187,16 @@ function analyzeTrack(track){
     if(p.rootY<=.05&&inAir){inAir=false;
       events.push({t:i/fps,txt:"tiếp đất"})}});
   events.sort(function(a,b){return a.t-b.t});
+  var yawVals=fr.map(function(p){return p.rootYaw||0});
+  var yawRangeDeg=(Math.max.apply(null,yawVals)-
+    Math.min.apply(null,yawVals))*deg;
+  if(yawRangeDeg>120)events.push({t:0,txt:"xoay người "+
+    Math.round(yawRangeDeg)+"°"});
+  events.sort(function(a,b){return a.t-b.t});
   return {label:label,kicks:kicks,punches:punches,
     maxKickDeg:maxKick*deg,maxRootY:maxRootY,airTime:airFrames/fps,
     maxLeanDeg:maxLean*deg,stepsPerMin:stepsPerMin,legAmp:legAmp,
-    motion:motion,events:events};
+    motion:motion,events:events,yawRangeDeg:yawRangeDeg};
 }
 window.__mocapParamsAt=function(t){
   if(liveOn&&S.mocapLive)return S.mocapLive;
@@ -922,8 +1256,12 @@ function bakeTrack(track,source){
   S.mocapTrack=track;
   /* orient viewport like the source video so the character profile
      matches what the user sees in the clip (side view = profile,
-     facing direction preserved; front view = facing camera) */
-  if(track.detectedView==="side"){
+     facing direction preserved; front view = facing camera).
+     Tracks with a rootYaw channel already carry the facing from
+     the video, so the camera stays front-on like the source clip
+     instead of rotating a second time. */
+  if(track.hasRootYaw){S.yaw=0;S.pitch=.18}
+  else if(track.detectedView==="side"){
     S.yaw=(track.facingSign<0?-1:1)*Math.PI/2;S.pitch=.18;
   }else if(track.detectedView==="front"){S.yaw=0;S.pitch=.18}
   else if(track.detectedView==="three"){S.yaw=.55;S.pitch=.32}
@@ -950,7 +1288,9 @@ function bakeTrack(track,source){
       " · nhịp chân "+Math.round(a.stepsPerMin)+"/phút",
     "Đá cao nhất "+Math.round(a.maxKickDeg)+"° · nhảy "+
       Math.round(a.maxRootY*100)+" cm, lơ lửng "+a.airTime.toFixed(2)+
-      "s · nghiêng thân tối đa "+Math.round(a.maxLeanDeg)+"°",
+      "s · nghiêng thân tối đa "+Math.round(a.maxLeanDeg)+"°"+
+      (track.hasRootYaw?" · xoay người (root yaw) "+
+        Math.round(a.yawRangeDeg||0)+"°":""),
     "Tracking: thấy người "+track.detected+"/"+track.total+
       " frame · độ tin cậy trung bình "+
       (track.conf?Math.round(track.conf*100)+"%":"—")+
@@ -1214,7 +1554,7 @@ async function extractWithEngine(kind,o){
     log("Video dài — giới hạn trích 3600 frame đầu đoạn","w");}
   var aspect=(vid.videoWidth||16)/(vid.videoHeight||9);
   var view=o.view;
-  var raw=[],curlL=[],curlR=[];
+  var series=[],curls=[];
   vid.pause();
   for(var i=0;i<total;i++){
     if(cancelFlag)throw new Error("đã hủy");
@@ -1223,20 +1563,14 @@ async function extractWithEngine(kind,o){
     var res=await engineSend(eng,vid);
     var lm=res.poseLandmarks||null;
     if(lm){
-      var conv=landmarksToParams(lm,aspect,view);
-      if(kind==="holistic"){
-        var cl=handCurl(res.leftHandLandmarks),
-            cr=handCurl(res.rightHandLandmarks);
-        if(cl!==null)curlL.push(cl);
-        if(cr!==null)curlR.push(cr);
-        if(conv&&cl!==null)conv.params.elbL=
-          clamp(conv.params.elbL+cl*.25,0,2.6);
-        if(conv&&cr!==null)conv.params.elbR=
-          clamp(conv.params.elbR+cr*.25,0,2.6);
-      }
-      raw.push(conv);
+      /* keep world landmarks (metres) for pose + root yaw;
+         normalized landmarks only drive jump height later */
+      series.push({lm:lm,world:res.poseWorldLandmarks||null});
+      curls.push(kind==="holistic"?
+        [handCurl(res.leftHandLandmarks),
+         handCurl(res.rightHandLandmarks)]:null);
       drawOverlay(lm);
-    }else raw.push(null);
+    }else{series.push(null);curls.push(null)}
     if(i%4===0||i===total-1){
       setProg((i+1)/total);
       setStatus("Đang trích pose "+kind+": frame "+(i+1)+"/"+total+
@@ -1244,6 +1578,23 @@ async function extractWithEngine(kind,o){
       $("statFrames").textContent=i+1;
     }
   }
+  setStatus("Đang lọc landmark (median-5 + Savitzky-Golay) và "+
+    "dựng tư thế từ poseWorldLandmarks…");
+  var filtered=filterLandmarkSeries(series);
+  var raw=[],curlL=[],curlR=[];
+  filtered.forEach(function(e,i){
+    if(!e){raw.push(null);return}
+    var conv=landmarksToParams(e.lm,aspect,view,e.world);
+    var cc=curls[i];
+    if(cc){
+      if(cc[0]!==null)curlL.push(cc[0]);
+      if(cc[1]!==null)curlR.push(cc[1]);
+      if(conv&&cc[0]!==null)conv.params.elbL=
+        clamp(conv.params.elbL+cc[0]*.25,0,2.6);
+      if(conv&&cc[1]!==null)conv.params.elbR=
+        clamp(conv.params.elbR+cc[1]*.25,0,2.6);
+    }
+    raw.push(conv)});
   var track=processFrames(raw,o);
   if(!track||track.detected<Math.max(3,total*.15))
     throw new Error("không thấy người rõ trong video ("+
@@ -1338,7 +1689,7 @@ async function analyzeCurrent(){
         track=await extractWithEngine(kind,o);
         source=name+" · MediaPipe "+
           (kind==="holistic"?"Holistic pose+tay+mặt":"Pose 33")+
-          " @"+o.fps+"fps";
+          " poseWorldLandmarks @"+o.fps+"fps";
       }catch(e){
         if(cancelFlag)throw e;
         log("Engine "+kind+" lỗi ("+e.message+
@@ -1399,7 +1750,8 @@ function onLiveResults(res){
   if(!lm)return;
   var o=opts();
   var aspect=(vid.videoWidth||16)/(vid.videoHeight||9);
-  var conv=landmarksToParams(lm,aspect,o.view);
+  var conv=landmarksToParams(lm,aspect,o.view,
+    res.poseWorldLandmarks||null);
   if(!conv)return;
   drawOverlay(lm);
   var p=conv.params;
@@ -1509,9 +1861,9 @@ function sampleMartialTrack(){
 $("btnMocapDemo").addEventListener("click",function(){
   var track=sampleMartialTrack();
   bakeTrack(track,
-    "Mẫu dựng sẵn mô phỏng video võ thuật góc nghiêng của bạn "+
-    "(đá cao + nhảy + đấm) — không phải trích từ file, "+
-    "hãy tải video thật để trích pose thật");
+    "DEMO mẫu võ thuật procedural dựng sẵn (đá cao + nhảy + đấm) "+
+    "— chưa có video, không phải mocap trích từ video upload; "+
+    "tải video thật rồi bấm Trích motion để lấy motion giống video");
   setStatus("Đang phát mẫu võ thuật góc nghiêng. Tải video của bạn rồi bấm Trích motion để lấy motion thật.");
 });
 /* ---------- mocap exports ---------- */
@@ -1521,15 +1873,19 @@ function requireTrack(){
   goTo("mocapPanel");return false;}
 $("btnPlayMocap").addEventListener("click",function(){
   if(requireTrack()){activateMocapClip();goTo("viewportWrap")}});
+function mocapBase(){
+  var m=window.__v2model?window.__v2model.get():null;
+  return m?m.name.replace(/\.[^.]+$/,"")
+    .replace(/[^A-Za-z0-9_.-]+/g,"_"):"v2fun"}
 $("btnMocapBvh").addEventListener("click",function(){
   if(!requireTrack())return;
   S.clip="mocap";
-  download("v2fun_mocap.bvh",makeBVH());
+  download(mocapBase()+"_mocap.bvh",makeBVH());
   log("Xuất BVH mocap xong","i");});
 $("btnMocapJson").addEventListener("click",function(){
   if(!requireTrack())return;
   var tr=S.mocapTrack;
-  download("v2fun_mocap_angles.json",JSON.stringify({
+  download(mocapBase()+"_mocap_angles.json",JSON.stringify({
     source:tr.source,fps:tr.fps,duration:tr.dur,
     view:tr.detectedView,classification:tr.analysis.label,
     unit:"radian",frames:tr.frames.map(function(p,i){
@@ -1547,7 +1903,7 @@ $("btnMocapCsv").addEventListener("click",function(){
       var v=p[k]||0;
       var isM=(k==="bob"||k==="rootY"||k==="rootZ"||k==="swayX");
       return (isM?v:v*deg).toFixed(2)}).join(","));});
-  download("v2fun_mocap_angles.csv",rows.join("\n"),"text/csv");});
+  download(mocapBase()+"_mocap_angles.csv",rows.join("\n"),"text/csv");});
 $("btnMocapClear").addEventListener("click",function(){
   S.mocapTrack=null;S.mocapLive=null;clearOverlay();
   $("mocapReport").textContent="Đã xóa motion mocap.";
@@ -1649,11 +2005,15 @@ document.querySelectorAll(".mobilebar button").forEach(function(b){
       x.classList.remove("on")});
     b.classList.add("on");goTo(b.dataset.go);});});
 window.__mocap={landmarksToParams:landmarksToParams,
+  filterLandmarkSeries:filterLandmarkSeries,
   processFrames:processFrames,analyzeTrack:analyzeTrack,
   sampleMartialTrack:sampleMartialTrack,handCurl:handCurl,
   bakeTrack:bakeTrack,analyzeCurrent:analyzeCurrent,
+  cancelAnalyze:function(){cancelFlag=true},
   getState:function(){return {abA:abA,abB:abB,queueIdx:queueIdx,
     queueLength:queue.length,track:S.mocapTrack||null,
+    analyzing:analyzing,
+    hasVideo:!!(queue.length&&vid.src&&isFinite(vid.duration)),
     currentName:queue[queueIdx]?queue[queueIdx].file.name:null}}};
 })();
 

@@ -37,6 +37,10 @@ var ROLE_NAME={hips:"Hips",spine:"Spine",chest:"Spine1",
   upLegL:"LeftUpLeg",legL:"LeftLeg",footL:"LeftFoot",
   toeL:"LeftToeBase",upLegR:"RightUpLeg",legR:"RightLeg",
   footR:"RightFoot",toeR:"RightToeBase"};
+function presetBase(){
+  var m=model();
+  return m?m.name.replace(/\.[^.]+$/,"")
+    .replace(/[^A-Za-z0-9_.-]+/g,"_"):"Boss1"}
 function presetInfo(){
   var sel=$("presetClip").value;
   var clip=sel==="current"?S.clip:sel;
@@ -483,27 +487,27 @@ bind("btnPipeManifest",function(){
       "application/json");});
 bind("btnPipeGlb24",function(){
   var out=exportPresetGLBBytes("v2fun");
-  saveBytes("Boss1_v2fun_"+out.info.clip+"_24fps.glb",
+  saveBytes(presetBase()+"_v2fun_"+out.info.clip+"_24fps.glb",
     out.bytes,"model/gltf-binary");});
 bind("btnPresetMixamoGlb",function(){
   var out=exportPresetGLBBytes("mixamo");
-  saveBytes("Boss1_mixamo_"+out.info.clip+"_24fps.glb",
+  saveBytes(presetBase()+"_mixamo_"+out.info.clip+"_24fps.glb",
     out.bytes,"model/gltf-binary");
   return checkPreset("mixamo")});
 bind("btnPresetMixamoFbx",function(){
   var out=exportMixamoFBXBytes();
-  saveBytes("Boss1_mixamo_"+out.info.clip+"_24fps.fbx",
+  saveBytes(presetBase()+"_mixamo_"+out.info.clip+"_24fps.fbx",
     out.bytes,"application/octet-stream");
   return checkPreset("mixamo")});
 bind("btnCheckMixamo",function(){return checkPreset("mixamo")});
 bind("btnPresetV2funGlb",function(){
   var out=exportPresetGLBBytes("v2fun");
-  saveBytes("Boss1_v2fun_"+out.info.clip+"_24fps.glb",
+  saveBytes(presetBase()+"_v2fun_"+out.info.clip+"_24fps.glb",
     out.bytes,"model/gltf-binary");
   return checkPreset("v2fun")});
 bind("btnPresetV2funBvh",function(){
   var bvh=makePresetBVH();
-  download("Boss1_v2fun_"+bvh.info.clip+"_24fps.bvh",
+  download(presetBase()+"_v2fun_"+bvh.info.clip+"_24fps.bvh",
     bvh.text,"text/plain");
   return checkPreset("v2fun")});
 bind("btnCheckV2fun",function(){return checkPreset("v2fun")});

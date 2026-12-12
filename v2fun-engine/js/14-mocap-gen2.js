@@ -66,12 +66,12 @@ function renderBoss(){
 /* ---------- FK procedural + đo contact/slide/root ---------- */
 var KEYS=["legL","legR","kneeL","kneeR","armL","armR","elbL","elbR",
   "wristL","wristR","ankleL","ankleR","lean","twist","headPitch","headYaw",
-  "armOut","armOutL","armOutR","legOutL","legOutR","bob","swayX","rootY","rootZ","crouch"];
+  "armOut","armOutL","armOutR","legOutL","legOutR","bob","swayX","rootY","rootZ","crouch","rootYaw"];
 function baseParams(){
   return {legL:0,legR:0,kneeL:.1,kneeR:.1,armL:0,armR:0,elbL:.35,elbR:.35,
     wristL:0,wristR:0,ankleL:0,ankleR:0,lean:.05,bob:0,swayX:0,rootY:0,
     rootZ:0,armOut:.22,armOutL:.22,armOutR:.22,legOutL:0,legOutR:0,
-    twist:0,headPitch:0,headYaw:0,crouch:0};
+    twist:0,headPitch:0,headYaw:0,crouch:0,rootYaw:0};
 }
 function cloneTrack(tr){
   return {frames:tr.frames.map(function(p){
@@ -120,6 +120,11 @@ function joints(p){
   var lR=leg(-1,p.legR||0,p.kneeR||0,p.legOutR||0);
   J.hipL=lL[0];J.kneeL=lL[1];J.ankleL=lL[2];
   J.hipR=lR[0];J.kneeR=lR[1];J.ankleR=lR[2];
+  if(p.rootYaw){var cy=Math.cos(p.rootYaw),sy=Math.sin(p.rootYaw),
+      px=J.pelvis[0],pz=J.pelvis[2];
+    Object.keys(J).forEach(function(k){var q=J[k],
+      dx=q[0]-px,dz=q[2]-pz;
+      J[k]=[px+dx*cy+dz*sy,q[1],pz-dx*sy+dz*cy]});}
   return J;
 }
 function contactOf(p,J){

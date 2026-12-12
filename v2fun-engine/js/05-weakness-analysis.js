@@ -723,7 +723,9 @@ $("btnWeakFix").addEventListener("click",function(){
 $("btnWeakReport").addEventListener("click",function(){
   var rep=analyze(false);
   if(!rep)return;
-  download("phan-tich-nhuoc-diem-boss1.json",
+  var m=model();
+  download("phan-tich-nhuoc-diem-"+(m?m.name.replace(/\.[^.]+$/,"")
+    .replace(/[^A-Za-z0-9_.-]+/g,"_"):"boss1")+".json",
     JSON.stringify(rep,null,2),"application/json");});
 window.__weakness={analyze:analyze,
   report:function(){return lastReport}};

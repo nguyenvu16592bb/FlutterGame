@@ -1927,12 +1927,16 @@ function fsAudioTest(){
     ["Phân loại","ÂM TỔNG HỢP phát thật trong trình duyệt; SoLoud + file âm thật cần app Flutter ngoài trình duyệt"]]));
   return {on:FS.audioOn}}
 $("fsAudioTest").addEventListener("click",fsAudioTest);
+function fsModelBase(){
+  var m=model();
+  return m?m.name.replace(/\.[^.]+$/,"")
+    .replace(/[^A-Za-z0-9_.-]+/g,"_"):"boss1"}
 function fsSerialize(){
   var m=model();
   return {format:"fscene",version:1,
     engine:"flutter_scene (bdero/flutter_scene)",
     model:m?{name:m.name,joints:m.jointCount,tris:m.triCount,
-      asset:"assets/models/boss1.glb"}:null,
+      asset:"assets/models/"+fsModelBase()+".glb"}:null,
     scene:{order:FS.order.slice(),
       nodes:Object.keys(FS.nodes).map(function(id){
         var n=FS.nodes[id];
@@ -2009,7 +2013,7 @@ function fsFsceneTest(){
 $("fsFsceneTest").addEventListener("click",fsFsceneTest);
 $("fsExport").addEventListener("click",function(){
   download(new Blob([JSON.stringify(fsSerialize(),null,2)],
-    {type:"application/json"}),"boss1_scene.fscene");
+    {type:"application/json"}),fsModelBase()+"_scene.fscene");
   fsFsceneTest()});
 $("fsImportBtn").addEventListener("click",function(){
   $("fsImport").click()});
@@ -2054,7 +2058,7 @@ function fsDartFiles(){
     "flutter:",
     "  uses-material-design: true",
     "  assets:",
-    "    - assets/models/boss1.glb",
+    "    - assets/models/"+fsModelBase()+".glb",
     ""].join("\n");
   var main=[
     "import 'package:flutter/material.dart';",
@@ -2167,7 +2171,7 @@ function fsDartFiles(){
     "",
     "  Future<void> load() async {",
     "    // glTF import (skeletal mesh + skin + animation clips).",
-    "    final node = await Node.fromAsset('assets/models/boss1.glb');",
+    "    final node = await Node.fromAsset('assets/models/"+fsModelBase()+".glb');",
     "    boss = node;",
     "    node.localTransform = Matrix4.compose(",
     "      Vector3("+boss.pos[0].toFixed(2)+", "+
@@ -2439,7 +2443,7 @@ function fmStackText(){
       "// Web WASM: flutter build web --wasm":
       "// Web WASM: tắt (build JS thường)",
     fmPressed("fmPwa")?
-      "// PWA/offline: service worker cache assets/models/boss1.glb":
+      "// PWA/offline: service worker cache assets/models/"+fsModelBase()+".glb":
       "// PWA/offline: tắt",
     "// Hot reload: flutter run, sửa Dart, bấm r (reload) / R (restart)");
   return lines.join("\n")}
@@ -2499,27 +2503,27 @@ function fmProjectText(){
       return "- "+p+": "+FM_PLATFORM_INFO[p]})).concat([
     "",
     "## Assets",
-    "Put boss1.glb at assets/models/boss1.glb",
-    "(download it from the V2FUN Engine Flutter Scene panel).",
+    "Put "+fsModelBase()+".glb at assets/models/"+fsModelBase()+".glb",
+    "(export the current character as GLB from the V2FUN Engine Import / Export panel).",
     ""]).join("\n");
   return [
     "===== pubspec.yaml =====",files.pubspec.text,
     "===== lib/main.dart =====",files.main.text,
     "===== lib/scene/scene.dart =====",files.scene.text,
     "===== README.md =====",readme,
-    "===== assets/models/boss1.glb =====",
-    "(binary — tải riêng bằng nút Tải assets/boss1.glb)"].join("\n")}
+    "===== assets/models/"+fsModelBase()+".glb =====",
+    "(binary — xuất GLB nhân vật hiện tại ở panel Import / Export rồi đặt vào đây)"].join("\n")}
 function fmProjectTest(){
   var m=needModel($("fmProjectStats"));if(!m)return null;
   var platforms=fmPlatforms(),text=fmProjectText();
   table($("fmProjectStats"),meshRows(m).concat([
     ["Cấu trúc project","pubspec.yaml · lib/main.dart · "+
-      "lib/scene/scene.dart · assets/models/boss1.glb · README.md"],
+      "lib/scene/scene.dart · assets/models/"+fsModelBase()+".glb · README.md"],
     ["Nền tảng đã chọn",platforms.length?
       platforms.map(function(p){
         return "<b>"+esc(p)+"</b>: "+esc(FM_PLATFORM_INFO[p])
       }).join("<br>"):"Chưa chọn nền tảng nào"],
-    ["Bundle",fmt(text.length)+" ký tự (chưa gồm boss1.glb nhị phân)"],
+    ["Bundle",fmt(text.length)+" ký tự (chưa gồm "+fsModelBase()+".glb nhị phân)"],
     ["Chạy ngay / cần SDK","Web chạy ngay trong trình duyệt; "+
       "Android/iOS/macOS/Windows/Linux cần Flutter SDK thật để build"],
     ["Phân loại","Project sinh THẬT trong trình duyệt; build từng nền tảng cần Flutter SDK ngoài trình duyệt"]]));
@@ -2527,7 +2531,7 @@ function fmProjectTest(){
 $("fmProjectTest").addEventListener("click",fmProjectTest);
 $("fmProjectDownload").addEventListener("click",function(){
   download(new Blob([fmProjectText()],{type:"text/plain"}),
-    "v2fun_flutter_project.txt");fmProjectTest()});
+    fsModelBase()+"_flutter_project.txt");fmProjectTest()});
 function fmShaderCompileMs(){
   var cv=document.createElement("canvas");
   var gl=cv.getContext("webgl2")||cv.getContext("webgl");
